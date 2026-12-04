@@ -1,0 +1,21 @@
+name: ledger tests
+on:
+  pull_request:
+    paths: ["release-pipeline/ledger/**", ".github/workflows/ledger-tests.yml"]
+  push:
+    branches: [main]
+    paths: ["release-pipeline/ledger/**"]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: release-pipeline/ledger
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - run: python -m release_ledger report 418
