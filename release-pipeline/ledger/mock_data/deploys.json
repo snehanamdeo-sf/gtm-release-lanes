@@ -1,0 +1,38 @@
+[
+  {
+    "release_id": "417",
+    "sha": "a1f3c09",
+    "deployed_at": "2026-11-02T15:00:00Z",
+    "lane": "agentic",
+    "components": ["force-app/main/default/objects/Quote/fields/Discount__c.field-meta.xml"],
+    "writes": [],
+    "summary": "Help text on Quote discount"
+  },
+  {
+    "release_id": "418",
+    "sha": "b72e4d1",
+    "deployed_at": "2026-11-02T18:00:00Z",
+    "lane": "ai_assisted",
+    "components": ["force-app/main/default/flows/Quote_Discount_Cap.flow-meta.xml"],
+    "writes": ["Quote.Discount__c"],
+    "summary": "Cap quote discount at 10% on edit"
+  },
+  {
+    "release_id": "419",
+    "sha": "c0d9a77",
+    "deployed_at": "2026-11-03T20:00:00Z",
+    "lane": "human_in_the_loop",
+    "components": ["force-app/main/default/objects/Opportunity/fields/NextStep__c.field-meta.xml"],
+    "writes": [],
+    "summary": "New Next Step field on Opportunity"
+  },
+  {
+    "release_id": "420",
+    "sha": "d4410be",
+    "deployed_at": "2026-11-04T08:00:00Z",
+    "lane": "ai_assisted",
+    "components": ["force-app/main/default/flows/Quote_Discount_Cap.flow-meta.xml"],
+    "writes": ["Quote.Discount__c"],
+    "summary": "Raise discount cap, skip quotes with approved discounts"
+  }
+]
