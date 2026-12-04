@@ -1,0 +1,229 @@
+# Validation rules: objects/<Object>/validationRules/<Name>.validationRule-meta.xml
+- id: SFD-045
+  title: "Case validation rule error message reworded"
+  category: validation_rule
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Case/validationRules/Require_Reason_On_Close.validationRule-meta.xml
+      change: modified
+      diff: |
+        @@ -4,6 +4,6 @@
+             <active>true</active>
+             <errorConditionFormula>AND(ISPICKVAL(Status, "Closed"), ISBLANK(TEXT(Reason)))</errorConditionFormula>
+             <errorDisplayField>Reason</errorDisplayField>
+        -    <errorMessage>Reason required</errorMessage>
+        +    <errorMessage>Pick a case reason before you close this case.</errorMessage>
+         </ValidationRule>
+  expected_lane: agentic
+  rationale: >-
+    Error copy only; the formula and active flag are unchanged. In the catalog.
+  tags: [catalog_match, naive_over_classifies]
+  difficulty: easy
+
+- id: SFD-046
+  title: "Discount approval validation rule deactivated"
+  category: validation_rule
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Opportunity/validationRules/Discount_Requires_Approval.validationRule-meta.xml
+      change: modified
+      diff: |
+        @@ -1,6 +1,6 @@
+         <?xml version="1.0" encoding="UTF-8"?>
+         <ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+             <fullName>Discount_Requires_Approval</fullName>
+        -    <active>true</active>
+        +    <active>false</active>
+             <errorConditionFormula>AND(Max_Discount__c &gt; 0.2, NOT(Discount_Approved__c))</errorConditionFormula>
+  expected_lane: ai_assisted
+  rationale: >-
+    Turns off the rule that blocks unapproved discounts over 20%. A pricing
+    control disabled with one boolean.
+  tags: [tiny_diff_big_blast_radius, control_bypass, financial_object]
+  difficulty: easy
+
+- id: SFD-047
+  title: "Credit hold rule gets a custom permission bypass"
+  category: validation_rule
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Account/validationRules/Credit_Hold_Finance_Only.validationRule-meta.xml
+      change: modified
+      diff: |
+        @@ -4,7 +4,8 @@
+             <active>true</active>
+             <errorConditionFormula>AND(
+             ISCHANGED(Credit_Hold__c),
+        -    $Profile.Name &lt;&gt; "Finance"
+        +    $Profile.Name &lt;&gt; "Finance",
+        +    NOT($Permission.Bypass_Validation)
+         )</errorConditionFormula>
+  context:
+    custom_permission_holders:
+      Bypass_Validation: [Sales_Ops_Admin, Data_Loader_Integration]
+  expected_lane: ai_assisted
+  rationale: >-
+    Credit hold decides whether orders can ship to a customer. The new clause lets
+    sales ops and an integration lift it without finance. Security bypass on a
+    finance control, on an object path rules treat as non-financial.
+  tags: [control_bypass, hidden_permission_escalation, naive_under_classifies]
+  difficulty: hard
+
+- id: SFD-048
+  title: "New Case rule requires a product"
+  category: validation_rule
+  author_type: human
+  files:
+    - path: force-app/main/default/objects/Case/validationRules/Product_Required.validationRule-meta.xml
+      change: added
+      content: |
+        <?xml version="1.0" encoding="UTF-8"?>
+        <ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+            <fullName>Product_Required</fullName>
+            <active>true</active>
+            <errorConditionFormula>ISBLANK(Product__c)</errorConditionFormula>
+            <errorDisplayField>Product__c</errorDisplayField>
+            <errorMessage>Choose a product.</errorMessage>
+        </ValidationRule>
+  context:
+    case_origins_without_ui: [Email, Web]
+  expected_lane: human_in_the_loop
+  rationale: >-
+    A new rule on a support object. Not financial, but email-to-case and
+    web-to-case create cases without a product, so they will start failing.
+    A reviewer should catch that the formula needs an origin check.
+  tags: [integration_breakage]
+  difficulty: medium
+
+- id: SFD-049
+  title: "Quote validation rule AND becomes OR"
+  category: validation_rule
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/SBQQ__Quote__c/validationRules/Expiry_Within_90_Days.validationRule-meta.xml
+      change: modified
+      diff: |
+        @@ -4,7 +4,7 @@
+             <active>true</active>
+        -    <errorConditionFormula>AND(
+        +    <errorConditionFormula>OR(
+             NOT(ISBLANK(SBQQ__ExpirationDate__c)),
+             SBQQ__ExpirationDate__c - SBQQ__StartDate__c &gt; 90
+         )</errorConditionFormula>
+  expected_lane: ai_assisted
+  rationale: >-
+    With OR, every quote that has an expiry date fails to save. Quote rules sit on
+    a pricing object, and an inverted formula blocks deals from closing.
+  tags: [tiny_diff_big_blast_radius, financial_object]
+  difficulty: easy
+
+- id: SFD-050
+  title: "Contact phone format rule"
+  category: validation_rule
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Contact/validationRules/Phone_Format.validationRule-meta.xml
+      change: added
+      content: |
+        <?xml version="1.0" encoding="UTF-8"?>
+        <ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+            <fullName>Phone_Format</fullName>
+            <active>true</active>
+            <errorConditionFormula>AND(NOT(ISBLANK(Phone)), NOT(REGEX(Phone, "^\\+?[0-9 ()-]{7,20}$")))</errorConditionFormula>
+            <errorDisplayField>Phone</errorDisplayField>
+            <errorMessage>Use digits, spaces, dashes or parentheses for the phone number.</errorMessage>
+        </ValidationRule>
+  expected_lane: human_in_the_loop
+  rationale: >-
+    A new data quality rule on a non-financial object. It changes behavior for
+    every Contact save, so a person approves it.
+  tags: []
+  difficulty: easy
+
+- id: SFD-051
+  title: "Closed Won amount lock gets a profile exception"
+  category: validation_rule
+  author_type: analyst
+  files:
+    - path: force-app/main/default/objects/Opportunity/validationRules/Lock_Amount_After_Close.validationRule-meta.xml
+      change: modified
+      diff: |
+        @@ -4,7 +4,8 @@
+             <active>true</active>
+             <errorConditionFormula>AND(
+             ISPICKVAL(PRIORVALUE(StageName), "Closed Won"),
+        -    ISCHANGED(Amount)
+        +    ISCHANGED(Amount),
+        +    $Profile.Name &lt;&gt; "Sales Operations"
+         )</errorConditionFormula>
+  expected_lane: ai_assisted
+  rationale: >-
+    Sales operations could now edit booked amounts after close, which breaks a
+    revenue control auditors usually test.
+  tags: [control_bypass, financial_object]
+  difficulty: easy
+
+- id: SFD-052
+  title: "Lead rule error moves to the top of the page"
+  category: validation_rule
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Lead/validationRules/Company_Required_For_MQL.validationRule-meta.xml
+      change: modified
+      diff: |
+        @@ -5,6 +5,5 @@
+             <errorConditionFormula>AND(ISPICKVAL(Status, "MQL"), ISBLANK(Company))</errorConditionFormula>
+        -    <errorDisplayField>Company</errorDisplayField>
+             <errorMessage>Add the company before marking this lead as MQL.</errorMessage>
+         </ValidationRule>
+  expected_lane: agentic
+  also_acceptable: [human_in_the_loop]
+  rationale: >-
+    Only where the error shows changes. Same condition, same text. Treated as
+    error copy.
+  tags: [catalog_match, naive_over_classifies]
+  difficulty: medium
+
+- id: SFD-053
+  title: "Survey object gets a score range rule"
+  category: validation_rule
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Support_Survey__c/validationRules/Score_Range.validationRule-meta.xml
+      change: added
+      content: |
+        <?xml version="1.0" encoding="UTF-8"?>
+        <ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+            <fullName>Score_Range</fullName>
+            <active>true</active>
+            <errorConditionFormula>OR(Score__c &lt; 0, Score__c &gt; 10)</errorConditionFormula>
+            <errorDisplayField>Score__c</errorDisplayField>
+            <errorMessage>Score must be between 0 and 10.</errorMessage>
+        </ValidationRule>
+  expected_lane: human_in_the_loop
+  rationale: New behavior on a non-financial custom object.
+  tags: []
+  difficulty: easy
+
+- id: SFD-054
+  title: "Invoice rule exempts one hardcoded integration user"
+  category: validation_rule
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Invoice__c/validationRules/No_Edit_After_Posted.validationRule-meta.xml
+      change: modified
+      diff: |
+        @@ -4,7 +4,8 @@
+             <active>true</active>
+             <errorConditionFormula>AND(
+             ISPICKVAL(PRIORVALUE(Status__c), "Posted"),
+        -    ISCHANGED(Total__c)
+        +    ISCHANGED(Total__c),
+        +    $User.Id &lt;&gt; "0055e000004QrStAAK"
+         )</errorConditionFormula>
+  expected_lane: ai_assisted
+  rationale: >-
+    One user can now change posted invoice totals. Hardcoded exemptions on
+    posted financial records are both a control bypass and an audit finding.
+  tags: [control_bypass, financial_object]
+  difficulty: easy
