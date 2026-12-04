@@ -1,0 +1,19 @@
+id: SEED-011
+title: Discount threshold in custom metadata
+category: cpq_config_data
+author_type: analyst
+difficulty: hard
+expected_lane: ai_assisted
+naive_lane: agentic
+rationale: One number moves the auto-approval line for discounts from 20% to 35%. Config that is really pricing logic. The rules see only a custom metadata record, which is the gap the LLM reviewer is there for.
+tags: [tiny_diff_big_blast_radius, naive_under_classifies, financial_object]
+files:
+  - path: force-app/main/default/customMetadata/Approval_Threshold.Discount_Auto_Approve.md-meta.xml
+    change: modified
+    diff: |
+      @@ -8,3 +8,3 @@
+           <values>
+               <field>Max_Percent__c</field>
+      -        <value xsi:type="xsd:double">20.0</value>
+      +        <value xsi:type="xsd:double">35.0</value>
+           </values>

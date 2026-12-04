@@ -50,7 +50,7 @@ def _matches(m: Match, fc: FileChange, comp: Component, tier: str) -> bool:
 
 def classify_file(fc: FileChange, policy: Policy) -> FileResult:
     comp = component_for(fc)
-    tier = policy.tier_of(comp.object)
+    tier = policy.tier_of_all(comp.objects)
     base: ChangeType | None = next(
         (ct for ct in policy.change_types if _matches(ct.match, fc, comp, tier)), None)
     guards = [g for g in policy.guards if _matches(g.match, fc, comp, tier)]

@@ -1,0 +1,20 @@
+id: SEED-008
+title: Permission set gains View All on Opportunity
+category: permission_set
+author_type: agent
+difficulty: medium
+expected_lane: ai_assisted
+naive_lane: human_in_the_loop
+rationale: One line grants every holder read access to every opportunity. Access change, hard to see in review.
+tags: [hidden_permission_escalation, tiny_diff_big_blast_radius, sharing_change]
+files:
+  - path: force-app/main/default/permissionsets/Sales_Ops.permissionset-meta.xml
+    change: modified
+    diff: |
+      @@ -40,7 +40,7 @@
+           <objectPermissions>
+               <allowRead>true</allowRead>
+               <object>Opportunity</object>
+      -        <viewAllRecords>false</viewAllRecords>
+      +        <viewAllRecords>true</viewAllRecords>
+           </objectPermissions>

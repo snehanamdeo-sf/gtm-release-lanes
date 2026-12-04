@@ -94,6 +94,11 @@ class Policy(BaseModel):
     def raise_lane(self, lane: str, by: int) -> str:
         return self.lane_ids[min(self.rank(lane) + by, len(self.lanes) - 1)]
 
+    def tier_of_all(self, objs: list[str]) -> str:
+        order = ["standard", "sensitive", "financial"]
+        tiers = [self.tier_of(o) for o in objs] or ["standard"]
+        return max(tiers, key=order.index)
+
     def tier_of(self, obj: str | None) -> str:
         if not obj:
             return "standard"

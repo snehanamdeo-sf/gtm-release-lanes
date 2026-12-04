@@ -1,0 +1,21 @@
+id: SEED-004
+title: New text field on Account
+category: custom_field
+author_type: human
+difficulty: easy
+expected_lane: human_in_the_loop
+naive_lane: agentic
+rationale: New non-financial field. Behavior changes for users, reversible, needs a code owner.
+tags: []
+files:
+  - path: force-app/main/default/objects/Account/fields/Partner_Tier__c.field-meta.xml
+    change: added
+    diff: |
+      @@ -0,0 +1,8 @@
+      +<?xml version="1.0" encoding="UTF-8"?>
+      +<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+      +    <fullName>Partner_Tier__c</fullName>
+      +    <label>Partner Tier</label>
+      +    <length>40</length>
+      +    <type>Text</type>
+      +</CustomField>

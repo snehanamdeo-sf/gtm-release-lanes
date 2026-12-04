@@ -9,7 +9,7 @@ Salesforce source format puts the metadata type in the folder name:
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from classifier.diff import FileChange
 
@@ -78,6 +78,11 @@ class Component:
     object: str | None
     name: str
     is_test: bool = False
+    also_touches: list[str] = field(default_factory=list)  # other objects a flow writes
+
+    @property
+    def objects(self) -> list[str]:
+        return [o for o in [self.object, *self.also_touches] if o]
 
 
 def _strip_meta(name: str) -> str:
@@ -114,9 +119,10 @@ def component_for(fc: FileChange) -> Component:
                 obj = name.split("-")[0]
             elif mtype == "SharingRules":  # sharingRules/Opportunity.sharingRules-meta.xml
                 obj = name
-            elif mtype == "Flow":
-                m = _FLOW_OBJECT.search("\n".join(fc.changed_lines))
-                obj = m.group(1) if m else None
+            elif mtype == "Flow":  # a flow can start on Account and update Opportunity
+                found = list(dict.fromkeys(_FLOW_OBJECT.findall("\n".join(fc.changed_lines))))
+                obj = found[0] if found else None
+                return Component(mtype, obj, name, False, found[1:])
             elif mtype == "ApexTrigger":
                 m = re.search(r"trigger\s+\w+\s+on\s+(\w+)", "\n".join(fc.changed_lines), re.I)
                 obj = m.group(1) if m else None
