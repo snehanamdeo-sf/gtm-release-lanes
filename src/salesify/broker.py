@@ -91,6 +91,9 @@ class Broker:
 
     # ------------------------------------------------------------------ plumbing
 
+    def _today(self) -> dt.date:
+        return dt.datetime.fromisoformat(self.clock()).date()
+
     @contextmanager
     def _tx(self) -> Iterator[sqlite3.Connection]:
         with self._lock:
@@ -228,7 +231,7 @@ class Broker:
                 decision, status = Decision(), "noop"
                 decision.reasons.append({"field": "*", "lane": "auto", "why": "record already has these values"})
             else:
-                decision = classify_update(obj, record, diff)
+                decision = classify_update(obj, record, diff, today=self._today())
                 if require_approval and decision.lane == Lane.AUTO:
                     decision.add(Lane.APPROVAL, "*", "the agent asked for a human to review")
                 status = {

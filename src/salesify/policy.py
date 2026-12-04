@@ -133,17 +133,21 @@ def quarter(date_iso: str) -> str:
     return f"{d.year}-Q{(d.month - 1) // 3 + 1}"
 
 
-def classify_update(obj: str, record: dict[str, Any], diff: dict[str, dict[str, Any]]) -> Decision:
+def classify_update(
+    obj: str, record: dict[str, Any], diff: dict[str, dict[str, Any]], today: dt.date | None = None
+) -> Decision:
     """diff is {field: {"before": old, "after": new}} with only real changes in it."""
     d = Decision()
     if obj == "opportunity":
-        _classify_opportunity(record, diff, d)
+        _classify_opportunity(record, diff, d, today or dt.date.today())
     elif obj == "account":
         _classify_account(diff, d)
     return d
 
 
-def _classify_opportunity(record: dict[str, Any], diff: dict[str, dict[str, Any]], d: Decision) -> None:
+def _classify_opportunity(
+    record: dict[str, Any], diff: dict[str, dict[str, Any]], d: Decision, today: dt.date
+) -> None:
     if record["stage"] in CLOSED_STAGES:
         for f in diff:
             d.add(Lane.BLOCKED, f, f"deal is {record['stage']}; closed deals are finance-locked")
@@ -154,7 +158,9 @@ def _classify_opportunity(record: dict[str, Any], diff: dict[str, dict[str, Any]
         if f == "next_step":
             d.add(Lane.AUTO, f, "free-text hygiene field")
         elif f == "close_date":
-            if quarter(before) != quarter(after):
+            if dt.date.fromisoformat(after) < today:
+                d.add(Lane.APPROVAL, f, f"close date {after} is in the past on an open deal")
+            elif quarter(before) != quarter(after):
                 d.add(Lane.APPROVAL, f, f"moves the deal from {quarter(before)} to {quarter(after)}: forecast impact")
             else:
                 d.add(Lane.AUTO, f, f"stays inside {quarter(before)}")

@@ -19,7 +19,7 @@ def anyio_backend():
 def server():
     conn = connect(":memory:")
     init_db(conn)
-    broker = Broker(conn)
+    broker = Broker(conn, clock=lambda: "2026-12-04T12:00:00+00:00")
     return build_mcp(conn, broker, agent_id="agent:mcp-test"), broker
 
 

@@ -1,3 +1,5 @@
+import datetime as dt
+
 import pytest
 
 from salesify.policy import Lane, PolicyError, classify_update, normalize_domain, normalize_name, validate_changes
@@ -5,8 +7,11 @@ from salesify.policy import Lane, PolicyError, classify_update, normalize_domain
 OPEN = {"stage": "Discovery", "amount": 100_000.0, "close_date": "2026-12-18"}
 
 
+TODAY = dt.date(2026, 12, 4)
+
+
 def lane(diff, record=OPEN):
-    return classify_update("opportunity", record, diff).lane
+    return classify_update("opportunity", record, diff, today=TODAY).lane
 
 
 def test_next_step_is_auto():
@@ -65,3 +70,7 @@ def test_validation_rejects_unknown_fields_and_bad_values():
 def test_normalizers():
     assert normalize_domain("https://www.Northwind.com/about") == "northwind.com"
     assert normalize_name("Acme Robotics, Inc.") == normalize_name("acme robotics")
+
+
+def test_back_dated_close_date_needs_approval_even_inside_quarter():
+    assert lane({"close_date": {"before": "2026-12-18", "after": "2026-11-20"}}) == Lane.APPROVAL
