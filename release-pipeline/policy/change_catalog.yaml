@@ -1,9 +1,10 @@
 # Change-type catalog: what a changed file looks like -> the lowest lane it may take.
 #
 # How matching works (see classifier/rules.py):
-#   * Every entry whose `match` fits a file applies. The STRICTEST lane wins.
-#   * A file that matches nothing gets `unmatched_lane` from lanes.yaml.
-#   * So `agentic` needs a positive match AND no stricter entry matching.
+#   1. change_types are a lookup, ordered specific -> general. The FIRST match sets the base lane.
+#      No match -> `unmatched_lane` from lanes.yaml.
+#   2. guards are tripwires. Every matching guard applies; the strictest lane wins.
+#   3. So `agentic` needs a positive change_type match AND no guard firing.
 #
 # Match keys (all optional, all must hold):
 #   types          metadata types, e.g. [CustomField]          (classifier/sfdx.py)
@@ -79,12 +80,15 @@ change_types:
     why: An agent release is a product change; its lane follows its riskiest tool.
     match: {types: [AgentConfig]}
 
-  # ---------- ai_assisted: a person leads ----------
+
+# Guards are tripwires. EVERY matching guard applies, on top of the change type above,
+# and the strictest lane wins. Guards can only make a file stricter.
+guards:
   - id: financial_object_logic
     lane: ai_assisted
     why: Fields, rules and automation on quote-to-cash objects.
     match: {types: [CustomField, ValidationRule, Flow, ApexTrigger, WorkflowRule, CustomObject,
-                    RecordType, ApprovalProcess, DuplicateRule, ListView, Layout], object_tier: financial}
+                    RecordType, ApprovalProcess, DuplicateRule], object_tier: financial}
 
   - id: apex_touches_financial
     lane: ai_assisted
