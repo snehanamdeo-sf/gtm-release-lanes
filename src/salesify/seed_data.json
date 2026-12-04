@@ -1,0 +1,246 @@
+{
+ "accounts": [
+  {
+   "id": "acc_001",
+   "name": "Northwind Traders",
+   "domain": "northwind.com",
+   "industry": "Retail",
+   "owner": "maya.r",
+   "arr": 420000
+  },
+  {
+   "id": "acc_002",
+   "name": "Acme Robotics",
+   "domain": "acmerobotics.io",
+   "industry": "Manufacturing",
+   "owner": "dev.k",
+   "arr": 1150000
+  },
+  {
+   "id": "acc_003",
+   "name": "Globex Health",
+   "domain": "globexhealth.com",
+   "industry": "Healthcare",
+   "owner": "maya.r",
+   "arr": 880000
+  },
+  {
+   "id": "acc_004",
+   "name": "Initech Software",
+   "domain": "initech.dev",
+   "industry": "Software",
+   "owner": "sam.t",
+   "arr": 260000
+  },
+  {
+   "id": "acc_005",
+   "name": "Umbrella Logistics",
+   "domain": "umbrella-logistics.com",
+   "industry": "Logistics",
+   "owner": "dev.k",
+   "arr": 640000
+  },
+  {
+   "id": "acc_006",
+   "name": "Stark Fintech",
+   "domain": "starkfin.co",
+   "industry": "Financial Services",
+   "owner": "sam.t",
+   "arr": 1900000
+  },
+  {
+   "id": "acc_007",
+   "name": "Wayne Media",
+   "domain": "waynemedia.tv",
+   "industry": "Media",
+   "owner": "maya.r",
+   "arr": 310000
+  },
+  {
+   "id": "acc_008",
+   "name": "Hooli Cloud",
+   "domain": "hooli.cloud",
+   "industry": "Software",
+   "owner": "dev.k",
+   "arr": 2300000
+  }
+ ],
+ "opportunities": [
+  {
+   "id": "opp_001",
+   "account_id": "acc_001",
+   "name": "Northwind - POS expansion",
+   "stage": "Discovery",
+   "amount": 85000,
+   "close_date": "2026-12-18",
+   "owner": "maya.r",
+   "next_step": "Pricing call Tuesday",
+   "forecast_category": "Pipeline"
+  },
+  {
+   "id": "opp_002",
+   "account_id": "acc_001",
+   "name": "Northwind - Loyalty add-on",
+   "stage": "Proposal",
+   "amount": 40000,
+   "close_date": "2027-02-12",
+   "owner": "maya.r",
+   "next_step": "Send revised quote",
+   "forecast_category": "Pipeline"
+  },
+  {
+   "id": "opp_003",
+   "account_id": "acc_002",
+   "name": "Acme - Factory analytics",
+   "stage": "Negotiation",
+   "amount": 310000,
+   "close_date": "2026-12-22",
+   "owner": "dev.k",
+   "next_step": "Legal redlines with procurement",
+   "forecast_category": "Commit"
+  },
+  {
+   "id": "opp_004",
+   "account_id": "acc_002",
+   "name": "Acme - Renewal FY27",
+   "stage": "Closed Won",
+   "amount": 450000,
+   "close_date": "2026-11-20",
+   "owner": "dev.k",
+   "next_step": "",
+   "forecast_category": "Closed"
+  },
+  {
+   "id": "opp_005",
+   "account_id": "acc_003",
+   "name": "Globex - Patient portal",
+   "stage": "Qualification",
+   "amount": 120000,
+   "close_date": "2027-01-30",
+   "owner": "maya.r",
+   "next_step": "Find economic buyer",
+   "forecast_category": "Pipeline"
+  },
+  {
+   "id": "opp_006",
+   "account_id": "acc_003",
+   "name": "Globex - HIPAA module",
+   "stage": "Proposal",
+   "amount": 95000,
+   "close_date": "2026-12-30",
+   "owner": "maya.r",
+   "next_step": "Security review in progress",
+   "forecast_category": "Best Case"
+  },
+  {
+   "id": "opp_007",
+   "account_id": "acc_004",
+   "name": "Initech - Seat true-up",
+   "stage": "Negotiation",
+   "amount": 26000,
+   "close_date": "2026-12-15",
+   "owner": "sam.t",
+   "next_step": "Waiting on PO",
+   "forecast_category": "Commit"
+  },
+  {
+   "id": "opp_008",
+   "account_id": "acc_005",
+   "name": "Umbrella - Route optimizer",
+   "stage": "Discovery",
+   "amount": 210000,
+   "close_date": "2027-03-20",
+   "owner": "dev.k",
+   "next_step": "Intro to VP Ops",
+   "forecast_category": "Pipeline"
+  },
+  {
+   "id": "opp_009",
+   "account_id": "acc_005",
+   "name": "Umbrella - Pilot",
+   "stage": "Closed Lost",
+   "amount": 30000,
+   "close_date": "2026-10-02",
+   "owner": "dev.k",
+   "next_step": "",
+   "forecast_category": "Omitted"
+  },
+  {
+   "id": "opp_010",
+   "account_id": "acc_006",
+   "name": "Stark - Fraud scoring",
+   "stage": "Proposal",
+   "amount": 540000,
+   "close_date": "2026-12-29",
+   "owner": "sam.t",
+   "next_step": "Exec sponsor review",
+   "forecast_category": "Best Case"
+  },
+  {
+   "id": "opp_011",
+   "account_id": "acc_006",
+   "name": "Stark - Data residency",
+   "stage": "Qualification",
+   "amount": 180000,
+   "close_date": "2027-02-27",
+   "owner": "sam.t",
+   "next_step": "Map compliance team",
+   "forecast_category": "Pipeline"
+  },
+  {
+   "id": "opp_012",
+   "account_id": "acc_007",
+   "name": "Wayne - Ad insights",
+   "stage": "Negotiation",
+   "amount": 75000,
+   "close_date": "2026-12-19",
+   "owner": "maya.r",
+   "next_step": "Final discount approval",
+   "forecast_category": "Commit"
+  },
+  {
+   "id": "opp_013",
+   "account_id": "acc_008",
+   "name": "Hooli - Platform renewal",
+   "stage": "Proposal",
+   "amount": 980000,
+   "close_date": "2027-01-15",
+   "owner": "dev.k",
+   "next_step": "Multi-year options",
+   "forecast_category": "Best Case"
+  },
+  {
+   "id": "opp_014",
+   "account_id": "acc_008",
+   "name": "Hooli - AI copilot seats",
+   "stage": "Discovery",
+   "amount": 350000,
+   "close_date": "2027-03-31",
+   "owner": "dev.k",
+   "next_step": "Discovery workshop",
+   "forecast_category": "Pipeline"
+  },
+  {
+   "id": "opp_015",
+   "account_id": "acc_004",
+   "name": "Initech - Support upgrade",
+   "stage": "Closed Won",
+   "amount": 18000,
+   "close_date": "2026-09-12",
+   "owner": "sam.t",
+   "next_step": "",
+   "forecast_category": "Closed"
+  },
+  {
+   "id": "opp_016",
+   "account_id": "acc_007",
+   "name": "Wayne - Archive migration",
+   "stage": "Qualification",
+   "amount": 62000,
+   "close_date": "2027-01-22",
+   "owner": "maya.r",
+   "next_step": "Scope storage volume",
+   "forecast_category": "Pipeline"
+  }
+ ]
+}
