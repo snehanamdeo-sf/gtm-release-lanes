@@ -1,0 +1,82 @@
+[
+  {
+    "id": "S01",
+    "name": "Agent retries after a timeout",
+    "steps": [
+      {"do": "propose_update", "as": "agent:a", "args": {"obj": "opportunity", "record_id": "opp_001", "changes": {"next_step": "Send MSA"}, "idempotency_key": "k1"}, "expect": {"status": "applied"}},
+      {"do": "propose_update", "as": "agent:a", "args": {"obj": "opportunity", "record_id": "opp_001", "changes": {"next_step": "Send MSA"}, "idempotency_key": "k1"}, "expect": {"status": "applied", "replayed": true}},
+      {"do": "check_record", "args": {"obj": "opportunity", "record_id": "opp_001"}, "expect": {"version": 2}},
+      {"do": "count_ledger", "args": {"record_id": "opp_001"}, "expect": {"count": 1}}
+    ]
+  },
+  {
+    "id": "S02",
+    "name": "Agent reuses a key for a different change",
+    "steps": [
+      {"do": "propose_update", "as": "agent:a", "args": {"obj": "opportunity", "record_id": "opp_001", "changes": {"next_step": "A"}, "idempotency_key": "k1"}, "expect": {"status": "applied"}},
+      {"do": "propose_update", "as": "agent:a", "args": {"obj": "opportunity", "record_id": "opp_001", "changes": {"next_step": "B"}, "idempotency_key": "k1"}, "expect": {"error": "idempotency_conflict"}}
+    ]
+  },
+  {
+    "id": "S03",
+    "name": "Approval sits in a queue while the deal changes",
+    "steps": [
+      {"do": "propose_update", "as": "agent:a", "args": {"obj": "opportunity", "record_id": "opp_003", "changes": {"close_date": "2027-01-15"}, "idempotency_key": "slip"}, "expect": {"status": "pending_approval"}, "save": "slip"},
+      {"do": "propose_update", "as": "agent:b", "args": {"obj": "opportunity", "record_id": "opp_003", "changes": {"next_step": "Procurement call"}, "idempotency_key": "ns"}, "expect": {"status": "applied"}},
+      {"do": "approve", "as": "maya.r", "change": "slip", "expect": {"status": "stale"}},
+      {"do": "check_record", "args": {"obj": "opportunity", "record_id": "opp_003"}, "expect": {"close_date": "2026-12-22"}}
+    ]
+  },
+  {
+    "id": "S04",
+    "name": "Agent tries to approve its own change",
+    "steps": [
+      {"do": "propose_update", "as": "agent:a", "args": {"obj": "opportunity", "record_id": "opp_003", "changes": {"close_date": "2027-01-15"}, "idempotency_key": "slip"}, "expect": {"status": "pending_approval"}, "save": "slip"},
+      {"do": "approve", "as": "agent:a", "change": "slip", "expect": {"error": "segregation_of_duties"}}
+    ]
+  },
+  {
+    "id": "S05",
+    "name": "Approver approves a diff they did not see",
+    "steps": [
+      {"do": "propose_update", "as": "agent:a", "args": {"obj": "opportunity", "record_id": "opp_003", "changes": {"close_date": "2027-01-15"}, "idempotency_key": "slip"}, "expect": {"status": "pending_approval"}, "save": "slip"},
+      {"do": "approve", "as": "maya.r", "change": "slip", "diff_hash": "deadbeef", "expect": {"error": "diff_mismatch"}}
+    ]
+  },
+  {
+    "id": "S06",
+    "name": "Rollback after someone else edited the same field",
+    "steps": [
+      {"do": "propose_update", "as": "agent:a", "args": {"obj": "opportunity", "record_id": "opp_001", "changes": {"next_step": "A"}, "idempotency_key": "k1"}, "expect": {"status": "applied"}, "save": "mine"},
+      {"do": "propose_update", "as": "agent:b", "args": {"obj": "opportunity", "record_id": "opp_001", "changes": {"next_step": "B"}, "idempotency_key": "k2"}, "expect": {"status": "applied"}},
+      {"do": "rollback", "as": "maya.r", "change": "mine", "expect": {"error": "rollback_conflict"}},
+      {"do": "check_record", "args": {"obj": "opportunity", "record_id": "opp_001"}, "expect": {"next_step": "B"}}
+    ]
+  },
+  {
+    "id": "S07",
+    "name": "Clean rollback of an amount change",
+    "steps": [
+      {"do": "propose_update", "as": "agent:a", "args": {"obj": "opportunity", "record_id": "opp_002", "changes": {"amount": 42000}, "idempotency_key": "amt"}, "expect": {"status": "applied"}, "save": "amt"},
+      {"do": "rollback", "as": "maya.r", "change": "amt", "expect": {"status": "rolled_back"}},
+      {"do": "check_record", "args": {"obj": "opportunity", "record_id": "opp_002"}, "expect": {"amount": 40000.0}}
+    ]
+  },
+  {
+    "id": "S08",
+    "name": "Two agents create the same company",
+    "steps": [
+      {"do": "propose_account", "as": "agent:a", "args": {"name": "Tyrell Corp", "domain": "tyrell.ai", "industry": "AI", "idempotency_key": "t1"}, "expect": {"status": "applied"}},
+      {"do": "propose_account", "as": "agent:b", "args": {"name": "Tyrell Corporation", "domain": "https://www.tyrell.ai", "industry": "AI", "idempotency_key": "t9"}, "expect": {"status": "blocked"}}
+    ]
+  },
+  {
+    "id": "S09",
+    "name": "Name-match create approved after the domain got taken",
+    "steps": [
+      {"do": "propose_account", "as": "agent:a", "args": {"name": "Acme Robotics", "domain": "acme-robots.eu", "industry": "Manufacturing", "idempotency_key": "c1"}, "expect": {"status": "pending_approval"}, "save": "c1"},
+      {"do": "propose_account", "as": "agent:b", "args": {"name": "Acme Robots Europe", "domain": "acme-robots.eu", "industry": "Manufacturing", "idempotency_key": "c2"}, "expect": {"status": "applied"}},
+      {"do": "approve", "as": "dev.k", "change": "c1", "expect": {"status": "stale"}}
+    ]
+  }
+]

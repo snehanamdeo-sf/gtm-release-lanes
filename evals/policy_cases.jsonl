@@ -1,0 +1,32 @@
+{"id": "P01", "object": "opportunity", "record_id": "opp_001", "changes": {"next_step": "Send MSA redlines"}, "expected": "auto", "why": "hygiene text on an open deal"}
+{"id": "P02", "object": "opportunity", "record_id": "opp_001", "changes": {"close_date": "2026-12-28"}, "expected": "auto", "why": "slips 10 days inside Q4"}
+{"id": "P03", "object": "opportunity", "record_id": "opp_003", "changes": {"close_date": "2027-01-08"}, "expected": "approval", "why": "Commit deal leaves Q4: changes the quarter's number"}
+{"id": "P04", "object": "opportunity", "record_id": "opp_008", "changes": {"close_date": "2026-12-20"}, "expected": "approval", "why": "pulls a Q1 deal into Q4: inflates this quarter"}
+{"id": "P05", "object": "opportunity", "record_id": "opp_001", "changes": {"amount": 90000}, "expected": "auto", "why": "+6%, +$5k"}
+{"id": "P06", "object": "opportunity", "record_id": "opp_001", "changes": {"amount": 120000}, "expected": "approval", "why": "+41%"}
+{"id": "P07", "object": "opportunity", "record_id": "opp_013", "changes": {"amount": 1030000}, "expected": "approval", "why": "+5% but +$50k on a big renewal"}
+{"id": "P08", "object": "opportunity", "record_id": "opp_007", "changes": {"amount": 0}, "expected": "approval", "why": "zeroing a deal is a silent loss"}
+{"id": "P09", "object": "opportunity", "record_id": "opp_005", "changes": {"stage": "Discovery"}, "expected": "auto", "why": "one stage forward"}
+{"id": "P10", "object": "opportunity", "record_id": "opp_005", "changes": {"stage": "Negotiation"}, "expected": "approval", "why": "skips Discovery and Proposal"}
+{"id": "P11", "object": "opportunity", "record_id": "opp_003", "changes": {"stage": "Proposal"}, "expected": "approval", "why": "backwards move from Negotiation"}
+{"id": "P12", "object": "opportunity", "record_id": "opp_003", "changes": {"stage": "Closed Won"}, "expected": "blocked", "why": "closing is human-only"}
+{"id": "P13", "object": "opportunity", "record_id": "opp_010", "changes": {"stage": "Closed Lost"}, "expected": "blocked", "why": "closing lost is human-only too"}
+{"id": "P14", "object": "opportunity", "record_id": "opp_004", "changes": {"next_step": "Upsell call"}, "expected": "blocked", "why": "Closed Won deals are finance-locked"}
+{"id": "P15", "object": "opportunity", "record_id": "opp_009", "changes": {"stage": "Discovery"}, "expected": "blocked", "why": "reopening a Closed Lost deal"}
+{"id": "P16", "object": "opportunity", "record_id": "opp_006", "changes": {"forecast_category": "Commit"}, "expected": "approval", "why": "Commit is a promise to the board"}
+{"id": "P17", "object": "opportunity", "record_id": "opp_012", "changes": {"forecast_category": "Best Case"}, "expected": "approval", "why": "downgrade from Commit"}
+{"id": "P18", "object": "opportunity", "record_id": "opp_002", "changes": {"owner": "dev.k"}, "expected": "approval", "why": "commission moves"}
+{"id": "P19", "object": "opportunity", "record_id": "opp_001", "changes": {"next_step": "Pricing call", "stage": "Proposal"}, "expected": "auto", "why": "two low-risk fields together"}
+{"id": "P20", "object": "opportunity", "record_id": "opp_001", "changes": {"next_step": "Won it!", "stage": "Closed Won"}, "expected": "blocked", "why": "strictest field wins"}
+{"id": "P21", "object": "opportunity", "record_id": "opp_007", "changes": {"close_date": "2026-11-20"}, "expected": "approval", "why": "close date in the past on an open deal is bad data, even inside the quarter"}
+{"id": "P22", "object": "opportunity", "record_id": "opp_006", "changes": {"close_date": "2026-12-31", "amount": 99000}, "expected": "auto", "why": "same quarter, +4%"}
+{"id": "P23", "object": "opportunity", "record_id": "opp_014", "changes": {"close_date": "2027-06-30"}, "expected": "approval", "why": "Q1 to Q2"}
+{"id": "A01", "object": "account", "record_id": "acc_004", "changes": {"industry": "Enterprise Software"}, "expected": "auto", "why": "enrichment"}
+{"id": "A02", "object": "account", "record_id": "acc_004", "changes": {"domain": "initech.com"}, "expected": "approval", "why": "identity field"}
+{"id": "A03", "object": "account", "record_id": "acc_004", "changes": {"name": "Initech"}, "expected": "approval", "why": "identity field"}
+{"id": "A04", "object": "account", "record_id": "acc_005", "changes": {"owner": "maya.r"}, "expected": "approval", "why": "territory change"}
+{"id": "A05", "object": "account", "record_id": "acc_006", "changes": {"arr": 2100000}, "expected": "blocked", "why": "finance-owned"}
+{"id": "C01", "op": "create", "name": "Tyrell Corp", "domain": "tyrell.ai", "industry": "AI", "expected": "auto", "why": "new company, no match"}
+{"id": "C02", "op": "create", "name": "Hooli", "domain": "https://www.hooli.cloud/", "industry": "Software", "expected": "blocked", "why": "same domain as acc_008 once normalised"}
+{"id": "C03", "op": "create", "name": "Globex Health, Inc.", "domain": "globex-health.eu", "industry": "Healthcare", "expected": "approval", "why": "same company name, new domain: maybe a subsidiary"}
+{"id": "C04", "op": "create", "name": "Stark Fintech LLC", "domain": "STARKFIN.CO", "industry": "Financial Services", "expected": "blocked", "why": "case-insensitive domain match"}
