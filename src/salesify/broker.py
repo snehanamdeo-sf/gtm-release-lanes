@@ -132,6 +132,7 @@ class Broker:
             "reason": row["reason"],
             "decided_by": row["decided_by"],
             "decision_note": row["decision_note"],
+            "rolled_back_by": row["rolled_back_by"],
             "replayed": replayed,
         }
 
@@ -156,6 +157,7 @@ class Broker:
             "updated_at": now,
             "decided_by": None,
             "decision_note": None,
+            "rolled_back_by": None,
             **f,
         }
         cols = ", ".join(row)
@@ -391,7 +393,8 @@ class Broker:
                     (*[ch["after"] for ch in reverse.values()], self.clock(), rid),
                 )
             self._ledger(change_id, "rollback", requested_by, obj, rid, reverse)
-            self._set_status(change_id, "rolled_back", requested_by)
+            self._set_status(change_id, "rolled_back")  # keep decided_by: who approved still matters
+            self.conn.execute("UPDATE change_requests SET rolled_back_by = ? WHERE id = ?", (requested_by, change_id))
             return self._present(self._change_row(change_id))
 
     # ------------------------------------------------------------------ reads

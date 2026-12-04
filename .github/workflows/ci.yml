@@ -1,0 +1,17 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv venv && uv pip install -e ".[dev]"
+      - name: Tests (includes the eval gate)
+        run: .venv/bin/python -m pytest -q
+      - name: Eval scorecard
+        run: .venv/bin/python -m salesify.evals --md scorecard.md && cat scorecard.md >> "$GITHUB_STEP_SUMMARY"

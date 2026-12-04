@@ -115,7 +115,8 @@ def test_blocked_change_writes_nothing(broker, opp):
 def test_rollback_restores_before_values(broker, opp):
     r = broker.propose_update(AGENT, "opportunity", "opp_001", {"amount": 90_000, "next_step": "x"}, "k1")
     assert r["status"] == "applied"
-    broker.rollback(r["change_id"], "maya.r")
+    out = broker.rollback(r["change_id"], "maya.r")
+    assert out["rolled_back_by"] == "maya.r"
     row = opp("opp_001")
     assert row["amount"] == 85_000 and row["next_step"] == "Pricing call Tuesday"
     kinds = [e["kind"] for e in broker.ledger(record_id="opp_001")]

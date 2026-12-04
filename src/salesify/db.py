@@ -58,6 +58,7 @@ CREATE TABLE IF NOT EXISTS change_requests (
     status          TEXT NOT NULL,          -- applied | pending_approval | blocked | rejected | stale | rolled_back | noop
     decided_by      TEXT,
     decision_note   TEXT,
+    rolled_back_by  TEXT,
     created_at      TEXT NOT NULL,
     updated_at      TEXT NOT NULL,
     UNIQUE (actor, idempotency_key)
