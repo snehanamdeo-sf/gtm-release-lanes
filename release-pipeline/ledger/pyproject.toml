@@ -1,0 +1,10 @@
+[project]
+name = "release-ledger"
+version = "0.1.0"
+description = "Which records did a Salesforce release change, and what were they before"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
