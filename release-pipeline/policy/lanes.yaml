@@ -1,0 +1,24 @@
+# Release lanes, ordered from least strict to most strict.
+# Order matters: the classifier compares lanes by their position in this list.
+# Changing this file is itself a strict-lane change (see the design doc).
+version: 1
+lanes:
+  - id: agentic
+    name: Agentic
+    summary: An agent writes it, the pipeline merges it.
+    gates: [catalog_match, review_agent, auto_merge, post_deploy_watch, sampled_human_review_10pct]
+    rollback: Pre-approved revert; the revert itself is a standard change.
+  - id: human_in_the_loop
+    name: Human in the loop
+    summary: An agent writes it, a person approves it.
+    gates: [code_owner_review, business_signoff_if_behavior_changes, prod_validation, quick_deploy]
+    rollback: Flag off first, then a forward fix through the fast path.
+  - id: ai_assisted
+    name: AI assisted
+    summary: A person leads, AI drafts and reviews.
+    gates: [intent_approved, two_reviewers_incl_code_owner, uat_on_real_data_shapes, process_owner_and_finance, release_window]
+    rollback: Written way back, or a signed note that there isn't one.
+
+# A file that matches no catalog entry lands here. Agentic is only reachable
+# through a positive catalog match, never by default.
+unmatched_lane: human_in_the_loop

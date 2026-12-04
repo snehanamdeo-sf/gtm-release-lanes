@@ -1,0 +1,158 @@
+# Change-type catalog: what a changed file looks like -> the lowest lane it may take.
+#
+# How matching works (see classifier/rules.py):
+#   * Every entry whose `match` fits a file applies. The STRICTEST lane wins.
+#   * A file that matches nothing gets `unmatched_lane` from lanes.yaml.
+#   * So `agentic` needs a positive match AND no stricter entry matching.
+#
+# Match keys (all optional, all must hold):
+#   types          metadata types, e.g. [CustomField]          (classifier/sfdx.py)
+#   change         [added, modified, deleted]
+#   object_tier    financial | sensitive | standard            (policy/objects.yaml)
+#   only_elements  every changed XML element is in this list
+#   any_elements   at least one changed XML element is in this list
+#   text_matches   regex searched in added and removed lines
+#   is_test        true/false (Apex test classes)
+version: 1
+
+change_types:
+  # ---------- agentic: the signed-off "standard change" list ----------
+  - id: field_help_text
+    lane: agentic
+    why: Help text and descriptions change what users read, not what the org does.
+    match: {types: [CustomField], change: [modified], object_tier: standard,
+            only_elements: [inlineHelpText, description]}
+
+  - id: custom_label_copy
+    lane: agentic
+    why: Label text is UI copy.
+    match: {types: [CustomLabels], change: [modified, added], only_elements: [value, shortDescription, label]}
+
+  - id: new_test_class
+    lane: agentic
+    why: A new test adds checks and changes no behavior.
+    match: {types: [ApexClass], change: [added], is_test: true}
+
+  - id: list_view_standard
+    lane: agentic
+    why: A list view on a non-financial object is a saved filter.
+    match: {types: [ListView], object_tier: standard, change: [added, modified]}
+
+  - id: new_report
+    lane: agentic
+    why: A new report reads data and changes nothing.
+    match: {types: [Report], change: [added]}
+
+  # ---------- human_in_the_loop ----------
+  - id: field_nonfinancial
+    lane: human_in_the_loop
+    why: New or changed field away from quote-to-cash.
+    match: {types: [CustomField], change: [added, modified], object_tier: standard}
+
+  - id: automation_nonfinancial
+    lane: human_in_the_loop
+    why: Automation and validation away from quote-to-cash still change behavior.
+    match: {types: [ValidationRule, Flow, ApexClass, ApexTrigger, WorkflowRule], object_tier: standard}
+
+  - id: ui_component
+    lane: human_in_the_loop
+    why: UI changes that users see; reversible behind a flag.
+    match: {types: [Layout, FlexiPage, LightningComponentBundle, AuraDefinitionBundle, CompactLayout, QuickAction, StaticResource]}
+
+  - id: report_change
+    lane: human_in_the_loop
+    why: Edited reports and dashboards can change numbers people rely on.
+    match: {types: [Report, Dashboard, ReportType], change: [modified]}
+
+  - id: modified_test_class
+    lane: human_in_the_loop
+    why: Editing an existing test can weaken it.
+    match: {types: [ApexClass], change: [modified], is_test: true}
+
+  - id: custom_metadata_record
+    lane: human_in_the_loop
+    why: Custom metadata often drives logic as configuration.
+    match: {types: [CustomMetadata]}
+
+  - id: agent_config
+    lane: human_in_the_loop
+    why: An agent release is a product change; its lane follows its riskiest tool.
+    match: {types: [AgentConfig]}
+
+  # ---------- ai_assisted: a person leads ----------
+  - id: financial_object_logic
+    lane: ai_assisted
+    why: Fields, rules and automation on quote-to-cash objects.
+    match: {types: [CustomField, ValidationRule, Flow, ApexTrigger, WorkflowRule, CustomObject,
+                    RecordType, ApprovalProcess, DuplicateRule, ListView, Layout], object_tier: financial}
+
+  - id: apex_touches_financial
+    lane: ai_assisted
+    why: Apex code that reads or writes quote-to-cash objects.
+    match: {types: [ApexClass, ApexTrigger], is_test: false,
+            text_matches: '\b(Opportunity|OpportunityLineItem|Quote|QuoteLineItem|Order|OrderItem|Contract|PricebookEntry|Product2|SBQQ__\w+|blng__\w+)\b'}
+
+  - id: security_bypass
+    lane: ai_assisted
+    why: Code or flows that run without sharing bypass record access.
+    match: {text_matches: '(without\s+sharing|SystemModeWithoutSharing|WITH\s+SYSTEM_MODE|AccessLevel\.SYSTEM_MODE)'}
+
+  - id: access_change
+    lane: ai_assisted
+    why: Who can see or do what. Hard to notice, hard to audit after the fact.
+    match: {types: [PermissionSet, PermissionSetGroup, Profile, Role, SharingRules, Group, Queue, MutingPermissionSet]}
+
+  - id: org_wide_sharing
+    lane: ai_assisted
+    why: Org-wide defaults change record visibility for everyone.
+    match: {types: [CustomObject], any_elements: [sharingModel, externalSharingModel]}
+
+  - id: field_type_change
+    lane: ai_assisted
+    why: Changing a field's type can lose data; it can't sit behind a flag.
+    match: {types: [CustomField], change: [modified], any_elements: [type, length, precision, scale, referenceTo, deleteConstraint]}
+
+  - id: any_delete
+    lane: ai_assisted
+    why: Deletes are one-way doors.
+    match: {change: [deleted]}
+
+  - id: destructive_manifest
+    lane: ai_assisted
+    why: destructiveChanges.xml deletes metadata in production.
+    match: {types: [DestructiveChanges]}
+
+  - id: integration
+    lane: ai_assisted
+    why: Billing, ERP and external endpoints.
+    match: {types: [NamedCredential, ExternalCredential, RemoteSiteSetting, ConnectedApp, ExternalService, PlatformEventChannel, CspTrustedSite]}
+
+  - id: cpq_config_data
+    lane: ai_assisted
+    why: Pricing, product and approval rules are records, and most quote-to-cash change happens there.
+    match: {types: [RecordData], object_tier: financial}
+
+  - id: agent_with_financial_tools
+    lane: ai_assisted
+    why: An agent that can touch quote-to-cash objects takes the strict lane for any change.
+    match: {types: [AgentConfig],
+            text_matches: '\b(Opportunity|Quote|Order|Contract|SBQQ__\w+|blng__\w+|Discount\w*|Price\w*)\b'}
+
+# Change-level escalators look at the whole diff. They can only raise the lane.
+escalators:
+  - id: test_edits_with_logic
+    why: Tests edited in the same change as the logic they test can hide a gap.
+    when: test_and_logic_together
+    raise_by: 1
+
+  - id: removed_assertions
+    why: Fewer assertions after the change. A classic way to get green.
+    when: assertions_removed
+    raise_by: 1
+    min_lane: human_in_the_loop
+
+  - id: large_change
+    why: Big diffs get a human regardless of what they touch.
+    when: file_count_over
+    threshold: 30
+    min_lane: human_in_the_loop
