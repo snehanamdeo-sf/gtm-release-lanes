@@ -62,7 +62,7 @@ def create_app(db_path: str | None = None, agent_id: str | None = None) -> FastA
     init_db(conn)
     broker = Broker(conn)
     mcp = build_mcp(conn, broker, agent_id)
-    mcp_app = mcp.streamable_http_app(streamable_http_path="/", stateless_http=True, json_response=True)
+    mcp_app = mcp.streamable_http_app(streamable_http_path="/mcp", stateless_http=True, json_response=True)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -138,7 +138,8 @@ def create_app(db_path: str | None = None, agent_id: str | None = None) -> FastA
             raise HTTPException(404, f"no opportunity {opportunity_id}")
         return opp
 
-    app.mount("/mcp", mcp_app)
+    # Mounted last at the root so FastAPI routes match first and MCP answers at /mcp exactly.
+    app.mount("/", mcp_app)
     return app
 
 

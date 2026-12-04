@@ -8,6 +8,8 @@ dependencies = [
     "fastapi>=0.115",
     "mcp>=2.3",
     "uvicorn>=0.30",
+    # fastapi 0.165 telemetry calls the pre-1.46 opentelemetry logs API; drop once fastapi catches up.
+    "opentelemetry-api<1.46",
 ]
 
 [project.optional-dependencies]
