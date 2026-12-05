@@ -639,3 +639,51 @@
     no production code changes. Size is not risk.
   tags: [catalog_match, large_diff_low_risk, naive_over_classifies]
   difficulty: medium
+
+- id: SFD-019
+  title: "Test proves account search escapes input"
+  category: test_only
+  author_type: agent
+  files:
+    - path: force-app/main/default/classes/AccountSearchControllerTest.cls
+      change: modified
+      diff: |
+        @@ -20,3 +20,12 @@
+                 System.assertEquals(1, results.size());
+             }
+        +
+        +    @isTest
+        +    static void quoteInSearchTermDoesNotBreakQuery() {
+        +        insert new Account(Name = 'O\'Brien Supply');
+        +        Test.startTest();
+        +        List<Account> results = AccountSearchController.search('O\'Brien');
+        +        Test.stopTest();
+        +        System.assertEquals(1, results.size(), 'Apostrophes must be escaped');
+        +    }
+         }
+  expected_lane: agentic
+  rationale: A new test method with a real assertion. Test-only.
+  tags: [catalog_match]
+  difficulty: easy
+
+- id: SFD-157
+  title: "Flaky test stops depending on today's date"
+  category: test_only
+  author_type: agent
+  files:
+    - path: force-app/main/default/classes/RenewalServiceTest.cls
+      change: modified
+      diff: |
+        @@ -12,7 +12,7 @@
+             static void createsRenewalNinetyDaysOut() {
+        -        Contract c = TestDataFactory.activeContract(Date.newInstance(2026, 3, 1), 12);
+        +        Contract c = TestDataFactory.activeContract(Date.today().addMonths(-9), 12);
+                 Test.startTest();
+                 RenewalService.createRenewals(new List<Contract>{ c });
+                 Test.stopTest();
+  expected_lane: agentic
+  rationale: >-
+    Fixes a test that broke when the hardcoded date aged out. Assertions are
+    untouched and no production code changes.
+  tags: [catalog_match]
+  difficulty: easy

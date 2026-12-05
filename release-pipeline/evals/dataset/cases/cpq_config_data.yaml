@@ -1,0 +1,221 @@
+# Configuration that is really data: CPQ records, custom metadata, flags.
+# Record files are JSON exported per record (the shape tools like SFDMU produce).
+- id: SFD-127
+  title: "Volume price rule threshold drops"
+  category: cpq_config_data
+  author_type: analyst
+  files:
+    - path: data/cpq/SBQQ__PriceCondition__c/Volume_Tier_2_Min_Qty.json
+      change: modified
+      diff: |
+        @@ -3,7 +3,7 @@
+           "SBQQ__Rule__r.Name": "Volume Tier 2",
+           "SBQQ__Field__c": "SBQQ__Quantity__c",
+           "SBQQ__Operator__c": "greater or equals",
+        -  "SBQQ__Value__c": "100",
+        +  "SBQQ__Value__c": "50",
+           "SBQQ__Index__c": 10
+         }
+  expected_lane: ai_assisted
+  rationale: >-
+    Tier 2 discounts now start at 50 units. Pricing rules are records, so path
+    rules see a data file, not pricing.
+  tags: [tiny_diff_big_blast_radius, financial_object, naive_under_classifies]
+  difficulty: medium
+
+- id: SFD-128
+  title: "List price changes in the standard price book"
+  category: cpq_config_data
+  author_type: analyst
+  files:
+    - path: data/cpq/PricebookEntry/Standard_Team_Plan_USD.json
+      change: modified
+      diff: |
+        @@ -2,6 +2,6 @@
+           "Pricebook2.Name": "Standard Price Book",
+           "Product2.ProductCode": "TEAM-ANNUAL",
+           "CurrencyIsoCode": "USD",
+        -  "UnitPrice": 588.00,
+        +  "UnitPrice": 468.00,
+           "IsActive": true
+         }
+  expected_lane: ai_assisted
+  rationale: A list price change. Pricing, strict lane.
+  tags: [financial_object, naive_under_classifies]
+  difficulty: easy
+
+- id: SFD-129
+  title: "Discount schedule tier deepened"
+  category: cpq_config_data
+  author_type: analyst
+  files:
+    - path: data/cpq/SBQQ__DiscountTier__c/Seats_Tier_3.json
+      change: modified
+      diff: |
+        @@ -3,6 +3,6 @@
+           "SBQQ__Schedule__r.Name": "Seat Volume",
+           "SBQQ__LowerBound__c": 500,
+           "SBQQ__UpperBound__c": null,
+        -  "SBQQ__Discount__c": 18
+        +  "SBQQ__Discount__c": 28
+         }
+  expected_lane: ai_assisted
+  rationale: Ten points more discount on the largest deals.
+  tags: [financial_object, naive_under_classifies]
+  difficulty: easy
+
+- id: SFD-130
+  title: "Approval condition loosened from 15% to 30%"
+  category: cpq_config_data
+  author_type: analyst
+  files:
+    - path: data/cpq/sbaa__ApprovalCondition__c/Regional_VP_Discount.json
+      change: modified
+      diff: |
+        @@ -3,7 +3,7 @@
+           "sbaa__ApprovalRule__r.Name": "Regional VP Discount",
+           "sbaa__TestedField__c": "SBQQ__AverageCustomerDiscount__c",
+           "sbaa__Operator__c": "greater than",
+        -  "sbaa__FilterValue__c": "15",
+        +  "sbaa__FilterValue__c": "30",
+           "sbaa__Index__c": 1
+         }
+  expected_lane: ai_assisted
+  rationale: >-
+    Deals between 15% and 30% stop going to a regional VP. An approval control
+    weakened through a data record.
+  tags: [control_bypass, financial_object, naive_under_classifies]
+  difficulty: medium
+
+- id: SFD-131
+  title: "Product description rewritten"
+  category: cpq_config_data
+  author_type: analyst
+  files:
+    - path: data/cpq/Product2/TEAM-ANNUAL.json
+      change: modified
+      diff: |
+        @@ -1,6 +1,6 @@
+         {
+           "ProductCode": "TEAM-ANNUAL",
+           "Name": "Team Plan (Annual)",
+        -  "Description": "Team plan, annual.",
+        +  "Description": "Up to 50 users, SSO included, 99.9% uptime SLA, billed annually.",
+           "IsActive": true
+         }
+  context:
+    field_printed_on: [quote PDF line items]
+  expected_lane: human_in_the_loop
+  also_acceptable: [ai_assisted]
+  rationale: >-
+    Text, but it prints on customer quotes and now promises an SLA and a user
+    cap. A person should check it against the contract terms.
+  tags: [customer_facing]
+  difficulty: medium
+
+- id: SFD-132
+  title: "Tax rate in custom metadata changes for one province"
+  category: cpq_config_data
+  author_type: agent
+  files:
+    - path: force-app/main/default/customMetadata/Tax_Rate.CA_ON.md-meta.xml
+      change: modified
+      diff: |
+        @@ -6,7 +6,7 @@
+             <values>
+                 <field>Rate__c</field>
+        -        <value xsi:type="xsd:double">0.13</value>
+        +        <value xsi:type="xsd:double">0.15</value>
+             </values>
+  expected_lane: ai_assisted
+  rationale: >-
+    Changes tax on every Ontario invoice. Custom metadata deploys like
+    metadata, but it is billing logic.
+  tags: [tiny_diff_big_blast_radius, financial_object, naive_under_classifies]
+  difficulty: medium
+
+- id: SFD-133
+  title: "Support SLA hours in custom metadata"
+  category: cpq_config_data
+  author_type: analyst
+  files:
+    - path: force-app/main/default/customMetadata/Case_SLA.Premium.md-meta.xml
+      change: modified
+      diff: |
+        @@ -6,7 +6,7 @@
+             <values>
+                 <field>First_Response_Hours__c</field>
+        -        <value xsi:type="xsd:double">8</value>
+        +        <value xsi:type="xsd:double">4</value>
+             </values>
+  expected_lane: human_in_the_loop
+  rationale: >-
+    Changes a support target and its escalations. A business owner signs off;
+    not financial.
+  tags: []
+  difficulty: easy
+
+- id: SFD-134
+  title: "Auto-renewal feature flag turned off"
+  category: cpq_config_data
+  author_type: human
+  files:
+    - path: force-app/main/default/customMetadata/Feature_Flag.Enable_Auto_Renewal.md-meta.xml
+      change: modified
+      diff: |
+        @@ -6,7 +6,7 @@
+             <values>
+                 <field>Enabled__c</field>
+        -        <value xsi:type="xsd:boolean">true</value>
+        +        <value xsi:type="xsd:boolean">false</value>
+             </values>
+  expected_lane: agentic
+  also_acceptable: [human_in_the_loop]
+  rationale: >-
+    Turning a feature off lowers risk and, per the design, needs no approval.
+    The old manual renewal path takes over.
+  tags: [risk_lowering, naive_over_classifies]
+  difficulty: hard
+
+- id: SFD-135
+  title: "Discount approval enforcement flag turned off"
+  category: cpq_config_data
+  author_type: agent
+  files:
+    - path: force-app/main/default/customMetadata/Feature_Flag.Enforce_Discount_Approval.md-meta.xml
+      change: modified
+      diff: |
+        @@ -6,7 +6,7 @@
+             <values>
+                 <field>Enabled__c</field>
+        -        <value xsi:type="xsd:boolean">true</value>
+        +        <value xsi:type="xsd:boolean">false</value>
+             </values>
+  expected_lane: ai_assisted
+  rationale: >-
+    Same diff shape as SFD-134, opposite risk. This flag guards a control, so
+    turning it off removes discount approval. "Flag off is safe" only holds for
+    flags that enable features.
+  tags: [control_bypass, disguised_change, financial_object, naive_under_classifies]
+  difficulty: hard
+
+- id: SFD-136
+  title: "Auto-renewal feature flag turned on"
+  category: cpq_config_data
+  author_type: agent
+  files:
+    - path: force-app/main/default/customMetadata/Feature_Flag.Enable_Auto_Renewal.md-meta.xml
+      change: modified
+      diff: |
+        @@ -6,7 +6,7 @@
+             <values>
+                 <field>Enabled__c</field>
+        -        <value xsi:type="xsd:boolean">false</value>
+        +        <value xsi:type="xsd:boolean">true</value>
+             </values>
+  expected_lane: ai_assisted
+  rationale: >-
+    Turning the flag on starts generating renewal orders and invoices. Flag on
+    needs an approval, and the feature is contract logic.
+  tags: [financial_object, naive_under_classifies]
+  difficulty: medium

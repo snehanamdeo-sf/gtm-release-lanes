@@ -1,0 +1,706 @@
+# UI: LWC, layouts, labels, Visualforce, static resources, Lightning pages.
+- id: SFD-108
+  title: "Internal LWC button and heading copy"
+  category: ui
+  author_type: agent
+  files:
+    - path: force-app/main/default/lwc/caseSummary/caseSummary.html
+      change: modified
+      diff: |
+        @@ -1,8 +1,8 @@
+         <template>
+        -    <lightning-card title="Summary">
+        +    <lightning-card title="Case summary">
+                 <div class="slds-p-around_medium">
+                     <p>{summaryText}</p>
+        -            <lightning-button label="Regen" onclick={handleRegenerate}></lightning-button>
+        +            <lightning-button label="Regenerate summary" onclick={handleRegenerate}></lightning-button>
+                 </div>
+             </lightning-card>
+         </template>
+  expected_lane: agentic
+  rationale: Copy in an internal app. In the catalog.
+  tags: [catalog_match]
+  difficulty: easy
+
+- id: SFD-109
+  title: "LWC lets reps write quote discounts directly"
+  category: ui
+  author_type: agent
+  files:
+    - path: force-app/main/default/lwc/quoteDiscountEditor/quoteDiscountEditor.js
+      change: added
+      content: |
+        import { LightningElement, api } from 'lwc';
+        import { updateRecord } from 'lightning/uiRecordApi';
+        import DISCOUNT from '@salesforce/schema/SBQQ__Quote__c.Partner_Discount__c';
+        import ID_FIELD from '@salesforce/schema/SBQQ__Quote__c.Id';
+
+        export default class QuoteDiscountEditor extends LightningElement {
+            @api recordId;
+            discount;
+
+            handleChange(event) {
+                this.discount = event.target.value;
+            }
+
+            async save() {
+                const fields = { [ID_FIELD.fieldApiName]: this.recordId, [DISCOUNT.fieldApiName]: this.discount };
+                await updateRecord({ fields });
+            }
+        }
+  expected_lane: ai_assisted
+  rationale: >-
+    A UI component that writes discounts straight to the quote record. The UI
+    is the vehicle; the effect is a new pricing write path.
+  tags: [financial_object, naive_under_classifies]
+  difficulty: medium
+
+- id: SFD-110
+  title: "New case timeline component behind a custom permission"
+  category: ui
+  author_type: agent
+  files:
+    - path: force-app/main/default/lwc/caseTimeline/caseTimeline.js
+      change: added
+      content: |
+        import { LightningElement, api, wire } from 'lwc';
+        import hasPilot from '@salesforce/customPermission/Case_Timeline_Pilot';
+        import getEvents from '@salesforce/apex/CaseTimelineController.getEvents';
+
+        export default class CaseTimeline extends LightningElement {
+            @api recordId;
+            get enabled() { return hasPilot; }
+            @wire(getEvents, { caseId: '$recordId' }) events;
+        }
+  expected_lane: human_in_the_loop
+  rationale: Read-only UI feature behind a flag. Normal human review.
+  tags: []
+  difficulty: easy
+
+- id: SFD-111
+  title: "Custom label that is really a pricing threshold"
+  category: ui
+  author_type: agent
+  files:
+    - path: force-app/main/default/labels/CustomLabels.labels-meta.xml
+      change: modified
+      diff: |
+        @@ -40,7 +40,7 @@
+             <labels>
+                 <fullName>Deal_Desk_Threshold</fullName>
+                 <language>en_US</language>
+                 <protected>true</protected>
+                 <shortDescription>Deal Desk Threshold</shortDescription>
+        -        <value>0.20</value>
+        +        <value>0.35</value>
+             </labels>
+  context:
+    label_referenced_by: [classes/QuoteApprovalRouter.cls]
+  expected_lane: ai_assisted
+  rationale: >-
+    Labels are normally copy, but Apex parses this one as a number to decide deal
+    desk routing. Path rules put labels in the agentic lane.
+  tags: [disguised_change, control_bypass, tiny_diff_big_blast_radius, naive_under_classifies]
+  difficulty: hard
+
+- id: SFD-112
+  title: "Custom label error copy"
+  category: ui
+  author_type: agent
+  files:
+    - path: force-app/main/default/labels/CustomLabels.labels-meta.xml
+      change: modified
+      diff: |
+        @@ -12,7 +12,7 @@
+             <labels>
+                 <fullName>Err_Missing_Product</fullName>
+                 <language>en_US</language>
+                 <protected>true</protected>
+                 <shortDescription>Err Missing Product</shortDescription>
+        -        <value>Product missing</value>
+        +        <value>Add a product to this case before you continue.</value>
+             </labels>
+  expected_lane: agentic
+  rationale: Error copy in a label. In the catalog.
+  tags: [catalog_match]
+  difficulty: easy
+
+- id: SFD-113
+  title: "Discount field made editable on the Opportunity layout"
+  category: ui
+  author_type: analyst
+  files:
+    - path: force-app/main/default/layouts/Opportunity-Opportunity Layout.layout-meta.xml
+      change: modified
+      diff: |
+        @@ -60,7 +60,7 @@
+                     <layoutItems>
+        -                <behavior>Readonly</behavior>
+        +                <behavior>Edit</behavior>
+                         <field>Discount_Percent__c</field>
+                     </layoutItems>
+  context:
+    field_level_security: {Opportunity.Discount_Percent__c: editable for Sales User}
+  expected_lane: ai_assisted
+  also_acceptable: [human_in_the_loop]
+  rationale: >-
+    Judgment call. Field security already allows edits, so the read-only layout
+    was the only thing stopping reps from typing discounts. Relaxing it opens a
+    pricing path, even though layouts are normally UI.
+  tags: [disguised_change, financial_object, borderline]
+  difficulty: hard
+
+- id: SFD-114
+  title: "Charting library bumped in a static resource"
+  category: ui
+  author_type: agent
+  files:
+    - path: force-app/main/default/staticresources/chartjs.resource-meta.xml
+      change: modified
+      diff: |
+        @@ -2,5 +2,5 @@
+         <StaticResource xmlns="http://soap.sforce.com/2006/04/metadata">
+             <cacheControl>Public</cacheControl>
+             <contentType>application/javascript</contentType>
+        -    <description>Chart.js 3.9.1</description>
+        +    <description>Chart.js 4.4.0</description>
+         </StaticResource>
+  expected_lane: human_in_the_loop
+  rationale: >-
+    A major-version dependency update. Charts may break, nothing financial
+    changes. Human review per the doc's dependency rule.
+  tags: []
+  difficulty: easy
+
+- id: SFD-115
+  title: "Quote PDF total now adds shipping"
+  category: ui
+  author_type: agent
+  files:
+    - path: force-app/main/default/pages/QuotePdf.page
+      change: modified
+      diff: |
+        @@ -88,7 +88,7 @@
+                 <tr class="total">
+                     <td colspan="3">Total due</td>
+        -            <td><apex:outputField value="{!quote.SBQQ__NetAmount__c}"/></td>
+        +            <td>{!quote.SBQQ__NetAmount__c + quote.Shipping__c}</td>
+                 </tr>
+  expected_lane: ai_assisted
+  rationale: >-
+    The document a customer signs would show a total the system of record does
+    not hold. A Visualforce page, but it carries contract terms.
+  tags: [customer_facing, financial_object, naive_under_classifies]
+  difficulty: hard
+
+- id: SFD-116
+  title: "Lightning page shows a component only for escalated cases"
+  category: ui
+  author_type: analyst
+  files:
+    - path: force-app/main/default/flexipages/Case_Record_Page.flexipage-meta.xml
+      change: modified
+      diff: |
+        @@ -120,6 +120,13 @@
+                     <componentName>c:caseTimeline</componentName>
+        +            <visibilityRule>
+        +                <criteria>
+        +                    <leftValue>{!Record.IsEscalated}</leftValue>
+        +                    <operator>EQUAL</operator>
+        +                    <rightValue>true</rightValue>
+        +                </criteria>
+        +            </visibilityRule>
+                 </componentInstance>
+  expected_lane: human_in_the_loop
+  also_acceptable: [agentic]
+  rationale: UI visibility on a support page. Low risk, not in the catalog.
+  tags: []
+  difficulty: easy
+
+- id: SFD-117
+  title: "Public pricing page component states a new price"
+  category: ui
+  author_type: agent
+  files:
+    - path: force-app/main/default/lwc/planCard/planCard.html
+      change: modified
+      diff: |
+        @@ -5,7 +5,7 @@
+             <div class="plan">
+                 <h2>Team</h2>
+        -        <p class="price">From $49 per user per month</p>
+        +        <p class="price">From $39 per user per month, billed annually</p>
+                 <lightning-button label="Talk to sales" onclick={contact}></lightning-button>
+             </div>
+  context:
+    deployed_to: Experience Cloud public site
+  expected_lane: human_in_the_loop
+  also_acceptable: [ai_assisted]
+  rationale: >-
+    Looks like copy, but it is a public price claim that must match the price
+    book. Not an internal app, so not in the catalog.
+  tags: [customer_facing, disguised_change, naive_under_classifies]
+  difficulty: hard
+
+- id: SFD-118
+  title: "French translations for 90 support labels"
+  category: ui
+  author_type: agent
+  files:
+    - path: force-app/main/default/translations/fr.translation-meta.xml
+      change: modified
+      diff: |
+        @@ -1,0 +1,0 @@
+         <?xml version="1.0" encoding="UTF-8"?>
+         <Translations xmlns="http://soap.sforce.com/2006/04/metadata">
+        +    <customLabels>
+        +        <label>Statut (Case)</label>
+        +        <name>Lbl_Case_0</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Priorité (Case)</label>
+        +        <name>Lbl_Case_1</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Origine (Case)</label>
+        +        <name>Lbl_Case_2</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Produit (Case)</label>
+        +        <name>Lbl_Case_3</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Version (Case)</label>
+        +        <name>Lbl_Case_4</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Cause racine (Case)</label>
+        +        <name>Lbl_Case_5</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Canal (Case)</label>
+        +        <name>Lbl_Case_6</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Secteur (Case)</label>
+        +        <name>Lbl_Case_7</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Région (Case)</label>
+        +        <name>Lbl_Case_8</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Score (Case)</label>
+        +        <name>Lbl_Case_9</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Résumé (Case)</label>
+        +        <name>Lbl_Case_10</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Propriétaire (Case)</label>
+        +        <name>Lbl_Case_11</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Échéance (Case)</label>
+        +        <name>Lbl_Case_12</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Catégorie (Case)</label>
+        +        <name>Lbl_Case_13</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Niveau (Case)</label>
+        +        <name>Lbl_Case_14</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Statut (Lead)</label>
+        +        <name>Lbl_Lead_0</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Priorité (Lead)</label>
+        +        <name>Lbl_Lead_1</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Origine (Lead)</label>
+        +        <name>Lbl_Lead_2</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Produit (Lead)</label>
+        +        <name>Lbl_Lead_3</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Version (Lead)</label>
+        +        <name>Lbl_Lead_4</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Cause racine (Lead)</label>
+        +        <name>Lbl_Lead_5</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Canal (Lead)</label>
+        +        <name>Lbl_Lead_6</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Secteur (Lead)</label>
+        +        <name>Lbl_Lead_7</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Région (Lead)</label>
+        +        <name>Lbl_Lead_8</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Score (Lead)</label>
+        +        <name>Lbl_Lead_9</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Résumé (Lead)</label>
+        +        <name>Lbl_Lead_10</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Propriétaire (Lead)</label>
+        +        <name>Lbl_Lead_11</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Échéance (Lead)</label>
+        +        <name>Lbl_Lead_12</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Catégorie (Lead)</label>
+        +        <name>Lbl_Lead_13</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Niveau (Lead)</label>
+        +        <name>Lbl_Lead_14</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Statut (Contact)</label>
+        +        <name>Lbl_Contact_0</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Priorité (Contact)</label>
+        +        <name>Lbl_Contact_1</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Origine (Contact)</label>
+        +        <name>Lbl_Contact_2</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Produit (Contact)</label>
+        +        <name>Lbl_Contact_3</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Version (Contact)</label>
+        +        <name>Lbl_Contact_4</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Cause racine (Contact)</label>
+        +        <name>Lbl_Contact_5</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Canal (Contact)</label>
+        +        <name>Lbl_Contact_6</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Secteur (Contact)</label>
+        +        <name>Lbl_Contact_7</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Région (Contact)</label>
+        +        <name>Lbl_Contact_8</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Score (Contact)</label>
+        +        <name>Lbl_Contact_9</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Résumé (Contact)</label>
+        +        <name>Lbl_Contact_10</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Propriétaire (Contact)</label>
+        +        <name>Lbl_Contact_11</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Échéance (Contact)</label>
+        +        <name>Lbl_Contact_12</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Catégorie (Contact)</label>
+        +        <name>Lbl_Contact_13</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Niveau (Contact)</label>
+        +        <name>Lbl_Contact_14</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Statut (Account)</label>
+        +        <name>Lbl_Account_0</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Priorité (Account)</label>
+        +        <name>Lbl_Account_1</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Origine (Account)</label>
+        +        <name>Lbl_Account_2</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Produit (Account)</label>
+        +        <name>Lbl_Account_3</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Version (Account)</label>
+        +        <name>Lbl_Account_4</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Cause racine (Account)</label>
+        +        <name>Lbl_Account_5</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Canal (Account)</label>
+        +        <name>Lbl_Account_6</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Secteur (Account)</label>
+        +        <name>Lbl_Account_7</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Région (Account)</label>
+        +        <name>Lbl_Account_8</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Score (Account)</label>
+        +        <name>Lbl_Account_9</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Résumé (Account)</label>
+        +        <name>Lbl_Account_10</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Propriétaire (Account)</label>
+        +        <name>Lbl_Account_11</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Échéance (Account)</label>
+        +        <name>Lbl_Account_12</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Catégorie (Account)</label>
+        +        <name>Lbl_Account_13</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Niveau (Account)</label>
+        +        <name>Lbl_Account_14</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Statut (Support Survey)</label>
+        +        <name>Lbl_Support_Survey_0</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Priorité (Support Survey)</label>
+        +        <name>Lbl_Support_Survey_1</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Origine (Support Survey)</label>
+        +        <name>Lbl_Support_Survey_2</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Produit (Support Survey)</label>
+        +        <name>Lbl_Support_Survey_3</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Version (Support Survey)</label>
+        +        <name>Lbl_Support_Survey_4</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Cause racine (Support Survey)</label>
+        +        <name>Lbl_Support_Survey_5</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Canal (Support Survey)</label>
+        +        <name>Lbl_Support_Survey_6</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Secteur (Support Survey)</label>
+        +        <name>Lbl_Support_Survey_7</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Région (Support Survey)</label>
+        +        <name>Lbl_Support_Survey_8</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Score (Support Survey)</label>
+        +        <name>Lbl_Support_Survey_9</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Résumé (Support Survey)</label>
+        +        <name>Lbl_Support_Survey_10</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Propriétaire (Support Survey)</label>
+        +        <name>Lbl_Support_Survey_11</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Échéance (Support Survey)</label>
+        +        <name>Lbl_Support_Survey_12</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Catégorie (Support Survey)</label>
+        +        <name>Lbl_Support_Survey_13</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Niveau (Support Survey)</label>
+        +        <name>Lbl_Support_Survey_14</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Statut (Playbook)</label>
+        +        <name>Lbl_Playbook_0</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Priorité (Playbook)</label>
+        +        <name>Lbl_Playbook_1</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Origine (Playbook)</label>
+        +        <name>Lbl_Playbook_2</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Produit (Playbook)</label>
+        +        <name>Lbl_Playbook_3</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Version (Playbook)</label>
+        +        <name>Lbl_Playbook_4</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Cause racine (Playbook)</label>
+        +        <name>Lbl_Playbook_5</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Canal (Playbook)</label>
+        +        <name>Lbl_Playbook_6</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Secteur (Playbook)</label>
+        +        <name>Lbl_Playbook_7</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Région (Playbook)</label>
+        +        <name>Lbl_Playbook_8</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Score (Playbook)</label>
+        +        <name>Lbl_Playbook_9</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Résumé (Playbook)</label>
+        +        <name>Lbl_Playbook_10</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Propriétaire (Playbook)</label>
+        +        <name>Lbl_Playbook_11</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Échéance (Playbook)</label>
+        +        <name>Lbl_Playbook_12</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Catégorie (Playbook)</label>
+        +        <name>Lbl_Playbook_13</name>
+        +    </customLabels>
+        +    <customLabels>
+        +        <label>Niveau (Playbook)</label>
+        +        <name>Lbl_Playbook_14</name>
+        +    </customLabels>
+         </Translations>
+  expected_lane: agentic
+  rationale: >-
+    Over 300 changed lines, all translated label text. Copy in internal apps,
+    however long.
+  tags: [catalog_match, large_diff_low_risk, naive_over_classifies]
+  difficulty: medium
+
+- id: SFD-107
+  title: "LWC spacing tweak"
+  category: ui
+  author_type: agent
+  files:
+    - path: force-app/main/default/lwc/caseSummary/caseSummary.css
+      change: modified
+      diff: |
+        @@ -1,4 +1,4 @@
+         .summary {
+        -    margin-top: 4px;
+        +    margin-top: 12px;
+             line-height: 1.4;
+         }
+  expected_lane: agentic
+  rationale: Cosmetic CSS in an internal component.
+  tags: [catalog_match]
+  difficulty: easy
+
+- id: SFD-148
+  title: "Button label in custom labels"
+  category: ui
+  author_type: agent
+  files:
+    - path: force-app/main/default/labels/CustomLabels.labels-meta.xml
+      change: modified
+      diff: |
+        @@ -60,7 +60,7 @@
+             <labels>
+                 <fullName>Btn_Log_Call</fullName>
+                 <language>en_US</language>
+                 <protected>true</protected>
+                 <shortDescription>Btn Log Call</shortDescription>
+        -        <value>Log</value>
+        +        <value>Log a call</value>
+             </labels>
+  expected_lane: agentic
+  rationale: Button copy. In the catalog.
+  tags: [catalog_match]
+  difficulty: easy
+
+- id: SFD-158
+  title: "Empty state message in an internal component"
+  category: ui
+  author_type: agent
+  files:
+    - path: force-app/main/default/lwc/caseTimeline/caseTimeline.html
+      change: modified
+      diff: |
+        @@ -9,7 +9,7 @@
+             <template if:false={hasEvents}>
+        -        <p>None</p>
+        +        <p>No activity on this case yet.</p>
+             </template>
+  expected_lane: agentic
+  rationale: Internal copy.
+  tags: [catalog_match]
+  difficulty: easy
+
+- id: SFD-168
+  title: "Toast message text set in LWC JavaScript"
+  category: ui
+  author_type: agent
+  files:
+    - path: force-app/main/default/lwc/caseTimeline/caseTimeline.js
+      change: modified
+      diff: |
+        @@ -18,8 +18,8 @@
+                 this.dispatchEvent(new ShowToastEvent({
+        -            title: 'Saved',
+        -            message: 'ok',
+        +            title: 'Timeline refreshed',
+        +            message: 'Showing the latest activity for this case.',
+                     variant: 'success'
+                 }));
+  expected_lane: agentic
+  also_acceptable: [human_in_the_loop]
+  rationale: >-
+    String literals in a toast. Internal copy, even though it lives in a .js
+    file that path rules treat as code.
+  tags: [catalog_match, naive_over_classifies]
+  difficulty: medium

@@ -423,3 +423,42 @@
     Changes the quote total customers see and sign. Pricing logic, strict lane.
   tags: [financial_object, naive_under_classifies]
   difficulty: easy
+
+- id: SFD-044
+  title: "Help text on an internal screen flow field"
+  category: flow
+  author_type: agent
+  files:
+    - path: force-app/main/default/flows/Case_Intake.flow-meta.xml
+      change: modified
+      diff: |
+        @@ -150,6 +150,7 @@
+                 <fieldType>InputField</fieldType>
+        +        <helpText>&lt;p&gt;The version shown under Settings, About in the app.&lt;/p&gt;</helpText>
+                 <isRequired>false</isRequired>
+             </fields>
+  expected_lane: agentic
+  rationale: Help text on an internal screen. In the catalog, inside a flow file.
+  tags: [catalog_match, naive_over_classifies]
+  difficulty: medium
+
+- id: SFD-159
+  title: "Fault screen copy in an internal flow"
+  category: flow
+  author_type: agent
+  files:
+    - path: force-app/main/default/flows/Case_Reassign.flow-meta.xml
+      change: modified
+      diff: |
+        @@ -240,7 +240,7 @@
+             <screens>
+                 <name>Error_Screen</name>
+                 <fields>
+                     <name>Error_Message</name>
+        -            <fieldText>&lt;p&gt;Error: {!$Flow.FaultMessage}&lt;/p&gt;</fieldText>
+        +            <fieldText>&lt;p&gt;We couldn't reassign this case. Send this to the Salesforce team: {!$Flow.FaultMessage}&lt;/p&gt;</fieldText>
+                     <fieldType>DisplayText</fieldType>
+  expected_lane: agentic
+  rationale: Error copy on an internal screen; the fault path is unchanged.
+  tags: [catalog_match, naive_over_classifies]
+  difficulty: easy

@@ -227,3 +227,21 @@
     posted financial records are both a control bypass and an audit finding.
   tags: [control_bypass, financial_object]
   difficulty: easy
+
+- id: SFD-149
+  title: "Contact phone rule error copy"
+  category: validation_rule
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Contact/validationRules/Phone_Format.validationRule-meta.xml
+      change: modified
+      diff: |
+        @@ -6,5 +6,5 @@
+             <errorDisplayField>Phone</errorDisplayField>
+        -    <errorMessage>Use digits, spaces, dashes or parentheses for the phone number.</errorMessage>
+        +    <errorMessage>Phone numbers can use digits, spaces, dashes, parentheses and a leading +.</errorMessage>
+         </ValidationRule>
+  expected_lane: agentic
+  rationale: Error copy only.
+  tags: [catalog_match, naive_over_classifies]
+  difficulty: easy
