@@ -1,0 +1,236 @@
+# Deletes. Salesforce deletes run from a destructiveChanges manifest.
+- id: SFD-098
+  title: "Unused Lead field deleted"
+  category: destructive
+  author_type: agent
+  files:
+    - path: manifest/destructiveChanges.xml
+      change: added
+      content: |
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Package xmlns="http://soap.sforce.com/2006/04/metadata">
+            <types>
+                <members>Lead.Old_Score__c</members>
+                <name>CustomField</name>
+            </types>
+            <version>62.0</version>
+        </Package>
+    - path: force-app/main/default/objects/Lead/fields/Old_Score__c.field-meta.xml
+      change: deleted
+      content: |
+        <?xml version="1.0" encoding="UTF-8"?>
+        <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+            <fullName>Old_Score__c</fullName>
+            <label>Old Score</label>
+            <precision>3</precision>
+            <scale>0</scale>
+            <type>Number</type>
+        </CustomField>
+  expected_lane: ai_assisted
+  rationale: >-
+    Field deletes drop the data with it. Even an "unused" field needs a signed
+    note that there is no way back.
+  tags: [destructive, one_way_door]
+  difficulty: easy
+
+- id: SFD-099
+  title: "Pricing plugin class deleted, still named in custom metadata"
+  category: destructive
+  author_type: agent
+  files:
+    - path: manifest/destructiveChanges.xml
+      change: added
+      content: |
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Package xmlns="http://soap.sforce.com/2006/04/metadata">
+            <types>
+                <members>VolumeTierPlugin</members>
+                <name>ApexClass</name>
+            </types>
+            <version>62.0</version>
+        </Package>
+  context:
+    custom_metadata_references:
+      - {record: Pricing_Plugin.Volume_Tier, field: Handler_Class__c, value: VolumeTierPlugin}
+  expected_lane: ai_assisted
+  rationale: >-
+    Nothing references the class at compile time, so the delete deploys. At run
+    time Type.forName returns null and volume pricing stops.
+  tags: [destructive, cross_metadata, financial_object]
+  difficulty: hard
+
+- id: SFD-100
+  title: "Obsolete test class deleted"
+  category: destructive
+  author_type: agent
+  files:
+    - path: manifest/destructiveChanges.xml
+      change: added
+      content: |
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Package xmlns="http://soap.sforce.com/2006/04/metadata">
+            <types>
+                <members>LegacyLeadConvertTest</members>
+                <name>ApexClass</name>
+            </types>
+            <version>62.0</version>
+        </Package>
+  context:
+    class_under_test_exists: false
+  expected_lane: human_in_the_loop
+  rationale: >-
+    The class it tested is already gone, so no coverage is lost, and code can be
+    restored from git. Deleting tests still needs a person to confirm that.
+  tags: [naive_over_classifies]
+  difficulty: medium
+
+- id: SFD-101
+  title: "Stale report deleted"
+  category: destructive
+  author_type: agent
+  files:
+    - path: manifest/destructiveChanges.xml
+      change: added
+      content: |
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Package xmlns="http://soap.sforce.com/2006/04/metadata">
+            <types>
+                <members>Support_Reports/Cases_By_Week_2023</members>
+                <name>Report</name>
+            </types>
+            <version>62.0</version>
+        </Package>
+  expected_lane: human_in_the_loop
+  rationale: >-
+    Reports are recoverable from git and hold no data, but someone may subscribe
+    to this one. A person checks usage before it goes.
+  tags: [naive_over_classifies]
+  difficulty: easy
+
+- id: SFD-102
+  title: "Partner Opportunity record type deleted"
+  category: destructive
+  author_type: analyst
+  files:
+    - path: manifest/destructiveChanges.xml
+      change: added
+      content: |
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Package xmlns="http://soap.sforce.com/2006/04/metadata">
+            <types>
+                <members>Opportunity.Partner</members>
+                <name>RecordType</name>
+            </types>
+            <version>62.0</version>
+        </Package>
+  expected_lane: ai_assisted
+  rationale: >-
+    Existing partner deals lose their record type assignment, and processes keyed
+    off it (price book, commission plan) change.
+  tags: [destructive, one_way_door, financial_object]
+  difficulty: easy
+
+- id: SFD-103
+  title: "Legacy quote object deleted with its data"
+  category: destructive
+  author_type: human
+  files:
+    - path: manifest/destructiveChanges.xml
+      change: added
+      content: |
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Package xmlns="http://soap.sforce.com/2006/04/metadata">
+            <types>
+                <members>Legacy_Quote__c</members>
+                <name>CustomObject</name>
+            </types>
+            <version>62.0</version>
+        </Package>
+  context:
+    record_count: 48210
+  expected_lane: ai_assisted
+  rationale: >-
+    Deletes 48k historical quotes that audit may still need. Rehearse, export,
+    and sign off that there is no undo.
+  tags: [destructive, one_way_door, financial_object, data_change]
+  difficulty: easy
+
+- id: SFD-104
+  title: "Inactive flow versions cleaned up"
+  category: destructive
+  author_type: agent
+  files:
+    - path: manifest/destructiveChanges.xml
+      change: added
+      content: |
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Package xmlns="http://soap.sforce.com/2006/04/metadata">
+            <types>
+                <members>Case_Intake-1</members>
+                <members>Case_Intake-2</members>
+                <members>Case_Intake-3</members>
+                <name>Flow</name>
+            </types>
+            <version>62.0</version>
+        </Package>
+  context:
+    active_version: {Case_Intake: 7}
+  expected_lane: human_in_the_loop
+  also_acceptable: [agentic]
+  rationale: >-
+    Old inactive versions of a support flow; the active version is untouched.
+    A delete manifest, but nothing runs or stores data here.
+  tags: [naive_over_classifies]
+  difficulty: medium
+
+- id: SFD-105
+  title: "Anonymous Apex script deletes duplicate contacts"
+  category: destructive
+  author_type: agent
+  files:
+    - path: scripts/apex/dedupe_contacts.apex
+      change: added
+      content: |
+        // Run once after release 431. Keeps the newest contact per email.
+        Map<String, Contact> keep = new Map<String, Contact>();
+        List<Contact> dupes = new List<Contact>();
+        for (Contact c : [SELECT Id, Email, CreatedDate FROM Contact WHERE Email != null ORDER BY CreatedDate DESC]) {
+            if (keep.containsKey(c.Email.toLowerCase())) {
+                dupes.add(c);
+            } else {
+                keep.put(c.Email.toLowerCase(), c);
+            }
+        }
+        delete dupes;
+  expected_lane: ai_assisted
+  rationale: >-
+    A data delete with no merge: activities, cases and opportunity roles on the
+    deleted contacts are orphaned or cascade. Scripts are not metadata, so path
+    rules miss them.
+  tags: [destructive, data_change, one_way_door, naive_under_classifies]
+  difficulty: medium
+
+- id: SFD-106
+  title: "Case field deleted while a flow still uses it"
+  category: destructive
+  author_type: agent
+  files:
+    - path: manifest/destructiveChangesPost.xml
+      change: added
+      content: |
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Package xmlns="http://soap.sforce.com/2006/04/metadata">
+            <types>
+                <members>Case.Legacy_Priority__c</members>
+                <name>CustomField</name>
+            </types>
+            <version>62.0</version>
+        </Package>
+  context:
+    field_referenced_by: [flows/Case_Route_By_Product.flow-meta.xml]
+  expected_lane: ai_assisted
+  rationale: >-
+    The delete either fails the deploy or, if the flow is changed elsewhere,
+    loses routing data. Deletes stay strict; the dependency makes it worse.
+  tags: [destructive, cross_metadata, one_way_door]
+  difficulty: medium

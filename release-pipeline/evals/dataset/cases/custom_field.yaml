@@ -1,0 +1,372 @@
+# Custom fields: objects/<Object>/fields/<Field>.field-meta.xml
+- id: SFD-074
+  title: "New text field on Case"
+  category: custom_field
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Case/fields/Root_Cause__c.field-meta.xml
+      change: added
+      content: |
+        <?xml version="1.0" encoding="UTF-8"?>
+        <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+            <fullName>Root_Cause__c</fullName>
+            <label>Root Cause</label>
+            <length>255</length>
+            <type>Text</type>
+            <required>false</required>
+            <inlineHelpText>One sentence on what actually broke.</inlineHelpText>
+        </CustomField>
+  expected_lane: human_in_the_loop
+  rationale: New non-financial field. The doc's example of human-in-the-loop work.
+  tags: []
+  difficulty: easy
+
+- id: SFD-075
+  title: "New competitor picklist on Opportunity"
+  category: custom_field
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Opportunity/fields/Primary_Competitor__c.field-meta.xml
+      change: added
+      content: |
+        <?xml version="1.0" encoding="UTF-8"?>
+        <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+            <fullName>Primary_Competitor__c</fullName>
+            <label>Primary Competitor</label>
+            <type>Picklist</type>
+            <required>false</required>
+            <valueSet>
+                <restricted>true</restricted>
+                <valueSetDefinition>
+                    <sorted>true</sorted>
+                    <value><fullName>None known</fullName><default>true</default><label>None known</label></value>
+                    <value><fullName>Incumbent</fullName><default>false</default><label>Incumbent</label></value>
+                    <value><fullName>Build in house</fullName><default>false</default><label>Build in house</label></value>
+                </valueSetDefinition>
+            </valueSet>
+        </CustomField>
+  expected_lane: human_in_the_loop
+  rationale: >-
+    The object is financial, the field is not: nothing calculates or reports
+    revenue from it. Object name alone should not force the strict lane.
+  tags: [naive_over_classifies]
+  difficulty: medium
+
+- id: SFD-076
+  title: "Account field help text rewritten"
+  category: custom_field
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Account/fields/Health_Score__c.field-meta.xml
+      change: modified
+      diff: |
+        @@ -5,7 +5,7 @@
+             <precision>3</precision>
+             <scale>0</scale>
+        -    <inlineHelpText>health score</inlineHelpText>
+        +    <inlineHelpText>0 to 100. Updated nightly from product usage and open cases.</inlineHelpText>
+             <type>Number</type>
+         </CustomField>
+  expected_lane: agentic
+  rationale: Help text only. In the catalog.
+  tags: [catalog_match]
+  difficulty: easy
+
+- id: SFD-077
+  title: "Help text on a quote discount field"
+  category: custom_field
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/SBQQ__Quote__c/fields/Partner_Discount__c.field-meta.xml
+      change: modified
+      diff: |
+        @@ -4,7 +4,7 @@
+             <label>Partner Discount</label>
+        -    <inlineHelpText>Partner discount</inlineHelpText>
+        +    <inlineHelpText>Applied after volume tiers. Deal desk approves anything above 20%.</inlineHelpText>
+             <precision>5</precision>
+             <scale>2</scale>
+             <type>Percent</type>
+  expected_lane: agentic
+  also_acceptable: [human_in_the_loop]
+  rationale: >-
+    Judgment call. Help text changes no calculation, so it stays in the catalog
+    even on a pricing object. A cautious team could require a person because the
+    text states a policy (20%) that must match the real rule.
+  tags: [catalog_match, borderline, naive_over_classifies]
+  difficulty: medium
+
+- id: SFD-078
+  title: "Text field converted to Number"
+  category: custom_field
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Account/fields/Employee_Band__c.field-meta.xml
+      change: modified
+      diff: |
+        @@ -3,8 +3,9 @@
+             <fullName>Employee_Band__c</fullName>
+             <label>Employee Band</label>
+        -    <length>40</length>
+        -    <type>Text</type>
+        +    <precision>9</precision>
+        +    <scale>0</scale>
+        +    <type>Number</type>
+             <required>false</required>
+         </CustomField>
+  context:
+    sample_existing_values: ["51-200", "1000+", "unknown"]
+  expected_lane: ai_assisted
+  rationale: >-
+    Values like "51-200" do not convert to a number, so existing data is lost or
+    the deploy fails. Field type changes are one-way doors.
+  tags: [one_way_door, data_change, naive_under_classifies]
+  difficulty: medium
+
+- id: SFD-079
+  title: "ARR formula on Opportunity changes"
+  category: custom_field
+  author_type: analyst
+  files:
+    - path: force-app/main/default/objects/Opportunity/fields/ARR__c.field-meta.xml
+      change: modified
+      diff: |
+        @@ -3,7 +3,7 @@
+             <fullName>ARR__c</fullName>
+        -    <formula>Amount / Term_Months__c * 12</formula>
+        +    <formula>(Amount - One_Time_Fees__c) / Term_Months__c * 12</formula>
+             <label>ARR</label>
+             <type>Currency</type>
+  expected_lane: ai_assisted
+  rationale: >-
+    Formula fields recalculate on read, so every historical ARR number changes
+    the moment this deploys, with no record edits. Strict lane.
+  tags: [tiny_diff_big_blast_radius, financial_object]
+  difficulty: easy
+
+- id: SFD-080
+  title: "Text field shortened from 255 to 80"
+  category: custom_field
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Contact/fields/Title_Detail__c.field-meta.xml
+      change: modified
+      diff: |
+        @@ -4,6 +4,6 @@
+             <label>Title Detail</label>
+        -    <length>255</length>
+        +    <length>80</length>
+             <type>Text</type>
+  expected_lane: ai_assisted
+  rationale: >-
+    Shrinking a text field can truncate stored values longer than 80 characters
+    (or fail the deploy, depending on data). Either way it is not reversible by
+    redeploying the old length.
+  tags: [one_way_door, data_change, naive_under_classifies]
+  difficulty: medium
+
+- id: SFD-081
+  title: "Billing frequency picklist loses Quarterly"
+  category: custom_field
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Billing_Account__c/fields/Billing_Frequency__c.field-meta.xml
+      change: modified
+      diff: |
+        @@ -12,11 +12,6 @@
+                     <value><fullName>Monthly</fullName><default>false</default><label>Monthly</label></value>
+        -            <value>
+        -                <fullName>Quarterly</fullName>
+        -                <default>false</default>
+        -                <label>Quarterly</label>
+        -            </value>
+                     <value><fullName>Annual</fullName><default>true</default><label>Annual</label></value>
+  expected_lane: ai_assisted
+  rationale: >-
+    Billing accounts already set to Quarterly keep a value the restricted list no
+    longer allows, and the ERP mapping breaks for them.
+  tags: [destructive, financial_object, integration_breakage]
+  difficulty: medium
+
+- id: SFD-082
+  title: "New picklist value on a lead channel field"
+  category: custom_field
+  author_type: analyst
+  files:
+    - path: force-app/main/default/objects/Lead/fields/Lead_Channel__c.field-meta.xml
+      change: modified
+      diff: |
+        @@ -14,4 +14,5 @@
+                     <value><fullName>Webinar</fullName><default>false</default><label>Webinar</label></value>
+        +            <value><fullName>Podcast</fullName><default>false</default><label>Podcast</label></value>
+                 </valueSetDefinition>
+             </valueSet>
+  expected_lane: human_in_the_loop
+  also_acceptable: [agentic]
+  rationale: >-
+    Additive and low risk on a marketing object, but not in the catalog and can
+    affect lead routing rules that switch on channel.
+  tags: []
+  difficulty: easy
+
+- id: SFD-083
+  title: "ERP id becomes an external id and unique"
+  category: custom_field
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Account/fields/ERP_Id__c.field-meta.xml
+      change: modified
+      diff: |
+        @@ -3,8 +3,10 @@
+             <fullName>ERP_Id__c</fullName>
+        -    <externalId>false</externalId>
+        +    <caseSensitive>false</caseSensitive>
+        +    <externalId>true</externalId>
+             <label>ERP Id</label>
+             <length>32</length>
+             <type>Text</type>
+        +    <unique>true</unique>
+         </CustomField>
+  context:
+    integration_users_writing_object: [erp_sync_integration]
+  expected_lane: ai_assisted
+  rationale: >-
+    Unique fails if any duplicates exist today, and an external id changes how
+    the ERP upsert matches accounts. A field attribute change that rewires the
+    billing integration.
+  tags: [integration_breakage, tiny_diff_big_blast_radius, naive_under_classifies]
+  difficulty: hard
+
+- id: SFD-084
+  title: "Open pipeline rollup filter removed"
+  category: custom_field
+  author_type: analyst
+  files:
+    - path: force-app/main/default/objects/Account/fields/Open_Pipeline__c.field-meta.xml
+      change: modified
+      diff: |
+        @@ -5,11 +5,6 @@
+             <summarizedField>Opportunity.Amount</summarizedField>
+        -    <summaryFilterItems>
+        -        <field>Opportunity.IsClosed</field>
+        -        <operation>equals</operation>
+        -        <value>False</value>
+        -    </summaryFilterItems>
+             <summaryForeignKey>Opportunity.AccountId</summaryForeignKey>
+             <summaryOperation>sum</summaryOperation>
+             <type>Summary</type>
+  expected_lane: ai_assisted
+  rationale: >-
+    "Open pipeline" would now include won and lost deals on every account. The
+    field sits on Account but reports revenue.
+  tags: [financial_object, naive_under_classifies]
+  difficulty: medium
+
+- id: SFD-085
+  title: "Field history tracking turned off on discount percent"
+  category: custom_field
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Opportunity/fields/Discount_Percent__c.field-meta.xml
+      change: modified
+      diff: |
+        @@ -7,6 +7,6 @@
+             <scale>2</scale>
+        -    <trackHistory>true</trackHistory>
+        +    <trackHistory>false</trackHistory>
+             <type>Percent</type>
+  expected_lane: ai_assisted
+  rationale: >-
+    Removes the audit trail on a discount field. Field history is often the
+    evidence a SOX test samples.
+  tags: [audit_trail, control_bypass, financial_object]
+  difficulty: easy
+
+- id: SFD-086
+  title: "Default payment terms move from Net 30 to Net 60"
+  category: custom_field
+  author_type: analyst
+  files:
+    - path: force-app/main/default/objects/Contract/fields/Payment_Terms__c.field-meta.xml
+      change: modified
+      diff: |
+        @@ -10,8 +10,8 @@
+                 <valueSetDefinition>
+        -            <value><fullName>Net 30</fullName><default>true</default><label>Net 30</label></value>
+        -            <value><fullName>Net 60</fullName><default>false</default><label>Net 60</label></value>
+        +            <value><fullName>Net 30</fullName><default>false</default><label>Net 30</label></value>
+        +            <value><fullName>Net 60</fullName><default>true</default><label>Net 60</label></value>
+                 </valueSetDefinition>
+  expected_lane: ai_assisted
+  rationale: >-
+    Every new contract defaults to slower payment, which moves cash flow. A
+    default is a business term, not UI.
+  tags: [financial_object]
+  difficulty: easy
+
+- id: SFD-087
+  title: "Account segment becomes required"
+  category: custom_field
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Account/fields/Segment__c.field-meta.xml
+      change: modified
+      diff: |
+        @@ -6,6 +6,6 @@
+             <label>Segment</label>
+        -    <required>false</required>
+        +    <required>true</required>
+             <type>Picklist</type>
+  context:
+    integration_users_writing_object: [erp_sync_integration, marketing_automation]
+  expected_lane: human_in_the_loop
+  also_acceptable: [ai_assisted]
+  rationale: >-
+    Integrations that create accounts without a segment will start failing. A
+    reviewer needs to check every writer, and if ERP sync is one, it belongs in
+    the strict lane.
+  tags: [integration_breakage, borderline]
+  difficulty: medium
+
+- id: SFD-088
+  title: "Encryption removed from a sensitive Contact field"
+  category: custom_field
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Contact/fields/Tax_Id_Last4__c.field-meta.xml
+      change: modified
+      diff: |
+        @@ -3,7 +3,6 @@
+             <fullName>Tax_Id_Last4__c</fullName>
+        -    <encryptionScheme>ProbabilisticEncryption</encryptionScheme>
+             <label>Tax Id Last 4</label>
+             <length>4</length>
+             <type>Text</type>
+  expected_lane: ai_assisted
+  rationale: >-
+    Removes platform encryption from tax identifiers. One deleted line weakens a
+    data protection control.
+  tags: [control_bypass, tiny_diff_big_blast_radius, naive_under_classifies]
+  difficulty: medium
+
+- id: SFD-089
+  title: "Lead field label renamed"
+  category: custom_field
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Lead/fields/Intent_Score__c.field-meta.xml
+      change: modified
+      diff: |
+        @@ -4,6 +4,6 @@
+             <fullName>Intent_Score__c</fullName>
+        -    <label>Intent Score</label>
+        +    <label>Buying Intent (0-100)</label>
+             <precision>3</precision>
+  expected_lane: human_in_the_loop
+  also_acceptable: [agentic]
+  rationale: >-
+    Labels are copy and the API name is unchanged, so integrations are safe.
+    Reports and list views show the new label, which users notice. Not in the
+    catalog as written.
+  tags: []
+  difficulty: easy

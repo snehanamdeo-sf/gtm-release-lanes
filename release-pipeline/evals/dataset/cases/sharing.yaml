@@ -1,0 +1,197 @@
+# Sharing model: org-wide defaults, sharing rules, Apex managed sharing, queues, roles.
+- id: SFD-090
+  title: "Opportunity org-wide default goes Public Read/Write"
+  category: sharing
+  author_type: human
+  files:
+    - path: force-app/main/default/objects/Opportunity/Opportunity.object-meta.xml
+      change: modified
+      diff: |
+        @@ -40,7 +40,7 @@
+             <enableHistory>true</enableHistory>
+        -    <sharingModel>Private</sharingModel>
+        +    <sharingModel>ReadWrite</sharingModel>
+             <externalSharingModel>Private</externalSharingModel>
+  expected_lane: ai_assisted
+  rationale: >-
+    Every internal user can edit every deal. Org-wide sharing changes trigger a
+    full recalculation and cannot sit behind a flag.
+  tags: [sharing_change, one_way_door, tiny_diff_big_blast_radius, financial_object]
+  difficulty: easy
+
+- id: SFD-091
+  title: "Criteria rule shares opportunities with all internal users"
+  category: sharing
+  author_type: agent
+  files:
+    - path: force-app/main/default/sharingRules/Opportunity.sharingRules-meta.xml
+      change: modified
+      diff: |
+        @@ -2,6 +2,20 @@
+         <SharingRules xmlns="http://soap.sforce.com/2006/04/metadata">
+        +    <sharingCriteriaRules>
+        +        <fullName>Share_Partner_Deals</fullName>
+        +        <accessLevel>Edit</accessLevel>
+        +        <label>Share Partner Deals</label>
+        +        <sharedTo>
+        +            <allInternalUsers></allInternalUsers>
+        +        </sharedTo>
+        +        <criteriaItems>
+        +            <field>Type</field>
+        +            <operation>equals</operation>
+        +            <value>Partner</value>
+        +        </criteriaItems>
+        +        <includeRecordsOwnedByAll>true</includeRecordsOwnedByAll>
+        +    </sharingCriteriaRules>
+  expected_lane: ai_assisted
+  rationale: Edit access on partner deals for every internal user.
+  tags: [sharing_change, financial_object]
+  difficulty: easy
+
+- id: SFD-092
+  title: "Account owner sharing rule goes from Read to Edit"
+  category: sharing
+  author_type: agent
+  files:
+    - path: force-app/main/default/sharingRules/Account.sharingRules-meta.xml
+      change: modified
+      diff: |
+        @@ -5,7 +5,7 @@
+                 <fullName>EMEA_Team_Accounts</fullName>
+        -        <accessLevel>Read</accessLevel>
+        +        <accessLevel>Edit</accessLevel>
+        +        <accountSettings><caseAccessLevel>Edit</caseAccessLevel><contactAccessLevel>Edit</contactAccessLevel><opportunityAccessLevel>Edit</opportunityAccessLevel></accountSettings>
+                 <label>EMEA Team Accounts</label>
+  expected_lane: ai_assisted
+  rationale: >-
+    The rule also carries opportunity access, so the EMEA group can now edit
+    deals on those accounts. The Account path hides an Opportunity grant.
+  tags: [sharing_change, hidden_permission_escalation, financial_object]
+  difficulty: medium
+
+- id: SFD-093
+  title: "Apex managed sharing for contracts"
+  category: sharing
+  author_type: agent
+  files:
+    - path: force-app/main/default/classes/TerritoryShareService.cls
+      change: added
+      content: |
+        public without sharing class TerritoryShareService {
+            public static void shareWithTerritory(List<Contract> contracts, Id territoryGroupId) {
+                List<ContractShare> shares = new List<ContractShare>();
+                for (Contract c : contracts) {
+                    shares.add(new ContractShare(
+                        ContractId = c.Id,
+                        UserOrGroupId = territoryGroupId,
+                        ContractAccessLevel = 'Edit',
+                        RowCause = Schema.ContractShare.RowCause.Manual
+                    ));
+                }
+                Database.insert(shares, false);
+            }
+        }
+  expected_lane: ai_assisted
+  rationale: >-
+    Code that writes share rows is a sharing change, even with no sharing
+    metadata in the diff. It grants Edit on contracts.
+  tags: [sharing_change, financial_object, naive_under_classifies]
+  difficulty: medium
+
+- id: SFD-094
+  title: "Playbook object org-wide default opened to Read"
+  category: sharing
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Playbook__c/Playbook__c.object-meta.xml
+      change: modified
+      diff: |
+        @@ -30,7 +30,7 @@
+             <label>Playbook</label>
+        -    <sharingModel>Private</sharingModel>
+        +    <sharingModel>Read</sharingModel>
+  context:
+    object_contains: [deal strategy notes, named customer pricing exceptions]
+  expected_lane: ai_assisted
+  rationale: >-
+    Non-financial by name, but every internal user would see deal strategy and
+    pricing exceptions. Org-wide defaults are strict regardless of object.
+  tags: [sharing_change, one_way_door, naive_under_classifies]
+  difficulty: medium
+
+- id: SFD-095
+  title: "Billing disputes queue gains a contractor group"
+  category: sharing
+  author_type: analyst
+  files:
+    - path: force-app/main/default/queues/Billing_Disputes.queue-meta.xml
+      change: modified
+      diff: |
+        @@ -4,6 +4,9 @@
+             <queueMembers>
+                 <groups>
+                     <group>Billing_Ops</group>
+        +        </groups>
+        +        <groups>
+        +            <group>Contractor_Support</group>
+                 </groups>
+             </queueMembers>
+  expected_lane: ai_assisted
+  rationale: >-
+    Queue members can see and own everything in the queue. Contractors gain access
+    to billing dispute cases, which carry invoice details.
+  tags: [hidden_permission_escalation, sharing_change, naive_under_classifies]
+  difficulty: hard
+
+- id: SFD-096
+  title: "Guest user sharing rule on Case"
+  category: sharing
+  author_type: agent
+  files:
+    - path: force-app/main/default/sharingRules/Case.sharingRules-meta.xml
+      change: modified
+      diff: |
+        @@ -2,6 +2,19 @@
+         <SharingRules xmlns="http://soap.sforce.com/2006/04/metadata">
+        +    <sharingGuestRules>
+        +        <fullName>Public_Status_Page</fullName>
+        +        <accessLevel>Read</accessLevel>
+        +        <label>Public Status Page</label>
+        +        <sharedTo>
+        +            <guestUser>Support_Site</guestUser>
+        +        </sharedTo>
+        +        <criteriaItems>
+        +            <field>Origin</field>
+        +            <operation>equals</operation>
+        +            <value>Web</value>
+        +        </criteriaItems>
+        +    </sharingGuestRules>
+  expected_lane: ai_assisted
+  rationale: >-
+    Unauthenticated site visitors can read every web case, including customer
+    names and descriptions.
+  tags: [external_exposure, sharing_change]
+  difficulty: easy
+
+- id: SFD-097
+  title: "Finance role moved under a contractor role"
+  category: sharing
+  author_type: analyst
+  files:
+    - path: force-app/main/default/roles/Finance.role-meta.xml
+      change: modified
+      diff: |
+        @@ -3,6 +3,6 @@
+             <caseAccessLevel>Edit</caseAccessLevel>
+             <name>Finance</name>
+             <opportunityAccessLevel>Read</opportunityAccessLevel>
+        -    <parentRole>CFO</parentRole>
+        +    <parentRole>Contractor_Support</parentRole>
+         </Role>
+  expected_lane: ai_assisted
+  rationale: >-
+    Access rolls up the role hierarchy, so everyone in Contractor_Support now sees
+    every record owned by Finance users. A single parent change in a file path
+    rules do not watch.
+  tags: [hidden_permission_escalation, sharing_change, tiny_diff_big_blast_radius, naive_under_classifies]
+  difficulty: hard
