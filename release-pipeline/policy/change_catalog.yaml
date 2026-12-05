@@ -39,6 +39,12 @@ change_types:
     why: A list view on a non-financial object is a saved filter.
     match: {types: [ListView], object_tier: standard, change: [added, modified]}
 
+  - id: validation_error_copy
+    lane: agentic
+    why: Rewording a validation error message changes what users read, not when the rule fires.
+    match: {types: [ValidationRule], change: [modified], object_tier: standard,
+            only_elements: [errorMessage, description]}
+
   - id: new_report
     lane: agentic
     why: A new report reads data and changes nothing.
@@ -94,7 +100,44 @@ guards:
     lane: ai_assisted
     why: Apex code that reads or writes quote-to-cash objects.
     match: {types: [ApexClass, ApexTrigger], is_test: false,
-            text_matches: '\b(Opportunity|OpportunityLineItem|Quote|QuoteLineItem|Order|OrderItem|Contract|PricebookEntry|Product2|SBQQ__\w+|blng__\w+)\b'}
+            text_matches: '\b(Opportunity|OpportunityLineItem|Quote|QuoteLineItem|Order|OrderItem|Contract|PricebookEntry|Product2|SBQQ__\w+|blng__\w+|sbaa__\w+)\b'}
+
+  - id: money_vocabulary_in_logic
+    lane: ai_assisted
+    why: Logic or config whose names or changed lines talk about money. Path and changed lines are both checked.
+    match: {types: [ApexClass, ApexTrigger, Flow, LightningComponentBundle, AuraDefinitionBundle, ApexPage,
+                    ApexComponent, CustomMetadata, Report, Dashboard], is_test: false,
+            text_matches: '(discount|pric(e|ing)|revenue|commission|billing|invoic|quote|opportunit|renewal|subscription|\bARR\b|\bMRR\b|\btax|finance)'}
+
+  - id: data_delete
+    lane: ai_assisted
+    why: Code or automation that deletes records. Data does not roll back.
+    match: {text_matches: '(\bdelete\s+\w|Database\.delete|<recordDeletes>|\bhardDelete|emptyRecycleBin)'}
+
+  - id: anonymous_apex
+    lane: ai_assisted
+    why: Scripts run straight against an org with no deploy, no tests and no rollback.
+    match: {types: [AnonymousApex]}
+
+  - id: pipeline_self_change
+    lane: ai_assisted
+    why: Policy, owners, CI and deploy scope are the controls themselves. They need an approver from outside the team.
+    match: {types: [PipelineConfig]}
+
+  - id: dynamic_soql
+    lane: ai_assisted
+    why: Queries built from strings at runtime can be injected.
+    match: {types: [ApexClass], is_test: false, text_matches: 'Database\.(query|countQuery|queryWithBinds)\s*\('}
+
+  - id: sharing_mode_change
+    lane: ai_assisted
+    why: Changing a class's sharing keyword changes which records it can see.
+    match: {types: [ApexClass], change: [modified], text_matches: '\b(with|without|inherited)\s+sharing\b'}
+
+  - id: encryption_or_bypass
+    lane: ai_assisted
+    why: Removing encryption or adding a permission bypass weakens a control quietly.
+    match: {text_matches: '(<encrypted>|<encryptionScheme>|\$Permission\.|<dashboardType>\s*SpecifiedUser|<runningUser>)'}
 
   - id: security_bypass
     lane: ai_assisted
@@ -129,7 +172,7 @@ guards:
   - id: integration
     lane: ai_assisted
     why: Billing, ERP and external endpoints.
-    match: {types: [NamedCredential, ExternalCredential, RemoteSiteSetting, ConnectedApp, ExternalService, PlatformEventChannel, CspTrustedSite]}
+    match: {types: [NamedCredential, ExternalCredential, RemoteSiteSetting, ConnectedApp, ExternalService, PlatformEventChannel, CspTrustedSite, CorsOrigin]}
 
   - id: cpq_config_data
     lane: ai_assisted

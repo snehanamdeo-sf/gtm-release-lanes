@@ -52,27 +52,35 @@ flowchart LR
 ```bash
 cd release-pipeline
 pip install -e '.[dev]'            # add ,llm for the Claude reviewer
-pytest -q                          # 18 tests
+pytest -q                          # 22 tests
 python -m evals                    # seed set (+ evals/dataset/dataset.jsonl when present)
+python -m evals --split holdout    # the number to quote; --split dev for tuning
 python -m evals --max-under 0.10   # CI gate: fail if too many risky changes slip down
 git diff main...HEAD | python -m classifier          # classify your own branch
 git diff main...HEAD | python -m classifier --llm    # needs `ant auth login` or ANTHROPIC_API_KEY
 ```
 
-## Current results (rules only, 14 seed cases)
+## Current results (rules only, 185 cases: 14 seed + 171 from the dataset PR)
 
-| Metric | Rules | Naive path baseline |
-|---|---|---|
-| **Under-classification** (risky change sent to a looser lane) | **7.1%** (1 case) | 64.3% |
-| Over-classification (extra review) | 7.1% (1 case) | |
+Cases are split 70/30 by a hash of their id. Rules were tuned by reading misses on **dev only**.
+**Holdout** misses were never read, so holdout is the honest number.
 
-The one miss is on purpose, and it is the case the LLM reviewer is there for: **SEED-011** moves a discount
-auto-approval threshold from 20% to 35% inside a custom metadata record. To the rules it looks like any config
-record. The naive baseline in the seed set is hand-labeled; the dataset thread computes it from a documented rule.
+| Split | Cases | Under-classification | Over-classification | Naive path baseline, under |
+|---|---|---|---|---|
+| dev | 129 | 2.3% (3) | 12.4% (16) | ~34% |
+| **holdout** | 56 | **10.7% (6)** | 19.6% (11) | ~40% |
+
+Before tuning, the same rules scored 25.4% under on the dataset. What closed the gap: the pipeline's own files
+(policy, CODEOWNERS, CI, `.forceignore`) as strict; CPQ record data under `data/cpq/<Object>/`; money words in
+logic names and changed lines; record deletes; sharing keyword changes; dynamic SOQL; encryption and permission bypasses.
+
+The gap between dev and holdout (2% vs 11%) is overfitting showing. Rules written from examples miss the
+next example. That is the case for the LLM reviewer, which still has to be measured on holdout.
 
 ## Known gaps (judgment, not measured yet)
 
 - The LLM path is unit-tested with a fake client but **not yet run against the live API** or measured on the eval set.
-- 14 seed cases are too few to trust a rate. The labeled dataset (separate PR) is the real test.
+- Labels lean strict (about half are `ai_assisted`), so over-classification matters as much as under.
+- The flow object falls back to the flow name (`Opportunity_*`) when no `<object>` is in the changed lines.
 - `is_test` relies on `@isTest` in the changed lines or a name ending in `Test`.
 - Apex is matched by regex on changed lines, so a call into a helper that writes Quotes is invisible.

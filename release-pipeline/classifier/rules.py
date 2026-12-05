@@ -43,7 +43,7 @@ def _matches(m: Match, fc: FileChange, comp: Component, tier: str) -> bool:
         return False
     if m.any_elements is not None and not (elements & set(m.any_elements)):
         return False
-    if m.text_matches is not None and not re.search(m.text_matches, "\n".join(fc.changed_lines), re.I):
+    if m.text_matches is not None and not re.search(m.text_matches, "\n".join([fc.path, *fc.changed_lines]), re.I):
         return False
     return True
 

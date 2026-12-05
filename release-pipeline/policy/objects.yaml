@@ -17,6 +17,7 @@ tiers:
     - Asset
     - "SBQQ__*"        # Salesforce CPQ
     - "blng__*"        # Salesforce Billing
+    - "sbaa__*"        # Advanced Approvals
     - "*Revenue*"
     - "*Discount*"
     - "*Price*"

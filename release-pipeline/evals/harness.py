@@ -10,6 +10,7 @@ Case format: agreed with the dataset thread, see README. Accepts .jsonl files,
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -63,6 +64,11 @@ def load_cases(*paths: Path | str) -> list[Case]:
     if dupes:
         raise ValueError(f"duplicate case ids across inputs: {dupes}")
     return cases
+
+
+def split_of(case_id: str) -> str:
+    """Stable 70/30 split by id hash. Tune rules on dev; report holdout as the honest number."""
+    return "dev" if int(hashlib.sha256(case_id.encode()).hexdigest(), 16) % 10 < 7 else "holdout"
 
 
 @dataclass

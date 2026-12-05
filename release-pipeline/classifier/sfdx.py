@@ -47,6 +47,9 @@ FOLDERS = {
     "workflows": "WorkflowRule",
     "approvalProcesses": "ApprovalProcess",
     "duplicateRules": "DuplicateRule",
+    "pages": "ApexPage",
+    "components": "ApexComponent",
+    "corsWhitelistOrigins": "CorsOrigin",
     # Agentforce / agent configuration
     "bots": "AgentConfig",
     "genAiPlugins": "AgentConfig",
@@ -67,6 +70,8 @@ OBJECT_CHILDREN = {
     "fieldSets": "FieldSet",
     "businessProcesses": "BusinessProcess",
 }
+
+PIPELINE_FILES = {".forceignore", "CODEOWNERS", "sfdx-project.json", "package.xml", ".gitattributes"}
 
 _TEST_MARK = re.compile(r"@isTest|testMethod", re.I)
 _FLOW_OBJECT = re.compile(r"<object>\s*([\w]+)\s*</object>")
@@ -97,11 +102,18 @@ def component_for(fc: FileChange) -> Component:
     if re.match(r"destructiveChanges(Pre|Post)?\.xml$", base):
         return Component("DestructiveChanges", None, base)
 
-    # record data exports, e.g. data/SBQQ__PriceRule__c/rules.json (CPQ config as data)
-    if "data" in parts:
-        i = parts.index("data")
-        if i + 1 < len(parts) - 1:
-            return Component("RecordData", parts[i + 1], base)
+    # the pipeline's own controls: policy, owners, CI, what gets deployed at all
+    if (base in PIPELINE_FILES or fc.path.startswith(".github/")
+            or fc.path.startswith("release-pipeline/policy/")):
+        return Component("PipelineConfig", None, base)
+
+    # anonymous Apex scripts run straight against an org
+    if base.endswith(".apex"):
+        return Component("AnonymousApex", None, base)
+
+    # record data exports, e.g. data/cpq/SBQQ__PriceRule__c/rules.json (CPQ config as data)
+    if "data" in parts and len(parts) - parts.index("data") >= 3:
+        return Component("RecordData", parts[-2], base)
 
     if "objects" in parts:
         i = parts.index("objects")
@@ -121,7 +133,9 @@ def component_for(fc: FileChange) -> Component:
                 obj = name
             elif mtype == "Flow":  # a flow can start on Account and update Opportunity
                 found = list(dict.fromkeys(_FLOW_OBJECT.findall("\n".join(fc.changed_lines))))
-                obj = found[0] if found else None
+                if not found:  # convention: flows are named <Object>_<Purpose>
+                    found = [name.split("_")[0]]
+                obj = found[0]
                 return Component(mtype, obj, name, False, found[1:])
             elif mtype == "ApexTrigger":
                 m = re.search(r"trigger\s+\w+\s+on\s+(\w+)", "\n".join(fc.changed_lines), re.I)

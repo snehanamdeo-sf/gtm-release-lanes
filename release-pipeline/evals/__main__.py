@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-from evals.harness import load_cases, run
+from evals.harness import load_cases, run, split_of
 
 HERE = Path(__file__).resolve().parent
 DEFAULTS = [HERE / "seed", HERE / "dataset" / "dataset.jsonl"]
@@ -19,11 +19,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--llm", action="store_true", help="add the Claude reviewer (costs API calls)")
     ap.add_argument("--max-under", type=float, default=None,
                     help="exit 1 if the under-classification rate is above this (CI gate)")
+    ap.add_argument("--split", choices=["all", "dev", "holdout"], default="all",
+                    help="dev = cases rules may be tuned on; holdout = never look at misses here")
     ap.add_argument("--json", type=Path, help="write the summary as JSON here")
     a = ap.parse_args(argv)
 
     paths = a.paths or [p for p in DEFAULTS if p.exists()]
     cases = load_cases(*paths)
+    if a.split != "all":
+        cases = [c for c in cases if split_of(c.id) == a.split]
     reviewer = None
     if a.llm:
         from classifier.llm import ClaudeReviewer
