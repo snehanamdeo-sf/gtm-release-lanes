@@ -1,0 +1,22 @@
+name: force-app builds
+on:
+  pull_request:
+    paths: ["release-pipeline/force-app/**", "release-pipeline/sfdx-project.json", "release-pipeline/demo/bad-release/bad/**",
+            ".github/workflows/force-app.yml"]
+  push:
+    branches: [main]
+    paths: ["release-pipeline/force-app/**", "release-pipeline/sfdx-project.json"]
+jobs:
+  convert:
+    # No org here: this checks the source format converts to a deployable package.
+    # Apex compiles and tests run only on deploy (scripts/deploy.sh).
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: release-pipeline}}
+    env: {SF_DISABLE_TELEMETRY: "true", SF_AUTOUPDATE_DISABLE: "true"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: npm install -g @salesforce/cli
+      - run: sf project convert source --source-dir force-app --output-dir /tmp/mdapi
+      - run: cat /tmp/mdapi/package.xml
