@@ -1,0 +1,9 @@
+{"event_id": "e01", "object": "Quote", "record_id": "Q1", "field": "Discount__c", "new_value": "15", "changed_at": "2026-11-02T09:00:00Z", "origin": "user", "changed_by": "rep.ana"}
+{"event_id": "e02", "object": "Quote", "record_id": "Q1", "field": "Status", "new_value": "In Review", "changed_at": "2026-11-02T19:10:00Z", "origin": "user", "changed_by": "rep.ana"}
+{"event_id": "e03", "object": "Quote", "record_id": "Q1", "field": "Discount__c", "new_value": "10", "changed_at": "2026-11-02T19:10:00Z", "origin": "automation", "changed_by": "rep.ana"}
+{"event_id": "e04", "object": "Quote", "record_id": "Q2", "field": "Status", "new_value": "In Review", "changed_at": "2026-11-03T09:30:00Z", "origin": "user", "changed_by": "rep.raj"}
+{"event_id": "e05", "object": "Quote", "record_id": "Q2", "field": "Discount__c", "new_value": "10", "changed_at": "2026-11-03T09:30:00Z", "origin": "automation", "changed_by": "rep.raj"}
+{"event_id": "e06", "object": "Opportunity", "record_id": "O1", "field": "Amount", "new_value": "9000", "changed_at": "2026-11-03T10:00:00Z", "origin": "integration", "changed_by": "int.billing"}
+{"event_id": "e07", "object": "Quote", "record_id": "Q2", "field": "Discount__c", "new_value": "18", "changed_at": "2026-11-03T11:00:00Z", "origin": "user", "changed_by": "rep.raj"}
+{"event_id": "e08", "object": "Quote", "record_id": "Q4", "field": "Discount__c", "new_value": "10", "changed_at": "2026-11-03T14:00:00Z", "origin": "automation", "changed_by": "rep.lee"}
+{"event_id": "e09", "object": "Quote", "record_id": "Q3", "field": "Discount__c", "new_value": "7", "changed_at": "2026-11-04T10:00:00Z", "origin": "automation", "changed_by": "rep.kim"}

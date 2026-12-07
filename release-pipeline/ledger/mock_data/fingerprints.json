@@ -1,0 +1,4 @@
+[
+  {"name": "Quote total", "object": "Quote", "sum_field": "Total__c", "group_by": null},
+  {"name": "Pipeline by stage", "object": "Opportunity", "sum_field": "Amount", "group_by": "StageName"}
+]
