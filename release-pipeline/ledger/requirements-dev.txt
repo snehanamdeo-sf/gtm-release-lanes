@@ -1,1 +1,2 @@
 pytest>=8
+fastavro>=1.9

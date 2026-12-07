@@ -4,3 +4,4 @@ __pycache__/
 evals/reports/
 .sf/
 .sfdx/
+ledger/release_ledger/proto/_gen/
