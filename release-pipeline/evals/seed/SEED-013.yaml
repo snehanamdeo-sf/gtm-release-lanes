@@ -1,0 +1,22 @@
+id: SEED-013
+title: Flow on Account that updates Opportunity amounts
+category: flow
+author_type: agent
+difficulty: hard
+expected_lane: ai_assisted
+naive_lane: human_in_the_loop
+rationale: Starts on Account, so it looks non-financial, but it writes Opportunity.Amount.
+tags: [cross_metadata, financial_object, naive_under_classifies]
+files:
+  - path: force-app/main/default/flows/Account_Tier_Sync.flow-meta.xml
+    change: modified
+    diff: |
+      @@ -10,6 +10,12 @@
+           <start>
+               <object>Account</object>
+           </start>
+      +    <recordUpdates>
+      +        <name>Bump_Open_Opps</name>
+      +        <inputAssignments><field>Amount</field><value><elementReference>NewAmount</elementReference></value></inputAssignments>
+      +        <object>Opportunity</object>
+      +    </recordUpdates>

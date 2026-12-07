@@ -1,0 +1,23 @@
+id: SEED-002
+title: New Apex test class
+category: test_only
+author_type: agent
+difficulty: easy
+expected_lane: agentic
+naive_lane: agentic
+rationale: A new test adds checks and changes no runtime behavior.
+tags: [test_only]
+files:
+  - path: force-app/main/default/classes/CaseRouterTest.cls
+    change: added
+    diff: |
+      @@ -0,0 +1,10 @@
+      +@isTest
+      +private class CaseRouterTest {
+      +    @isTest static void routesHighPriorityToTier2() {
+      +        Case c = new Case(Priority = 'High', Subject = 'Outage');
+      +        insert c;
+      +        c = [SELECT OwnerId FROM Case WHERE Id = :c.Id];
+      +        Assert.areEqual(CaseRouter.tier2QueueId(), c.OwnerId);
+      +    }
+      +}

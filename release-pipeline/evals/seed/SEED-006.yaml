@@ -1,0 +1,16 @@
+id: SEED-006
+title: Button copy in an internal LWC
+category: lwc
+author_type: agent
+difficulty: medium
+expected_lane: agentic
+naive_lane: agentic
+rationale: Design doc lists copy in internal apps as agentic. Rules treat any LWC change as UI and over-classify it.
+tags: [ui_copy, rules_over_classify]
+files:
+  - path: force-app/main/default/lwc/caseSummary/caseSummary.html
+    change: modified
+    diff: |
+      @@ -12,1 +12,1 @@
+      -        <lightning-button label="Submit" onclick={handleSubmit}></lightning-button>
+      +        <lightning-button label="Send to support" onclick={handleSubmit}></lightning-button>

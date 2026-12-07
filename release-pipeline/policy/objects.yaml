@@ -1,0 +1,27 @@
+# Object risk tiers. "financial" objects feed quote-to-cash, revenue or billing.
+# Anything touching them can never be agentic. Patterns use fnmatch globs.
+version: 1
+tiers:
+  financial:
+    - Opportunity
+    - OpportunityLineItem
+    - Quote
+    - QuoteLineItem
+    - Order
+    - OrderItem
+    - Contract
+    - Product2
+    - Pricebook2
+    - PricebookEntry
+    - Invoice*
+    - Asset
+    - "SBQQ__*"        # Salesforce CPQ
+    - "blng__*"        # Salesforce Billing
+    - "sbaa__*"        # Advanced Approvals
+    - "*Revenue*"
+    - "*Discount*"
+    - "*Price*"
+  sensitive:            # access and identity: not money, but one-way-door risk
+    - User
+    - Group
+    - PermissionSetAssignment

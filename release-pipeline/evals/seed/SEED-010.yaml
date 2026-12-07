@@ -1,0 +1,19 @@
+id: SEED-010
+title: Field type change Text to Number
+category: custom_field
+author_type: human
+difficulty: medium
+expected_lane: ai_assisted
+naive_lane: human_in_the_loop
+rationale: Type changes can truncate or drop data and cannot sit behind a flag. One-way door.
+tags: [one_way_door, destructive]
+files:
+  - path: force-app/main/default/objects/Account/fields/Employee_Band__c.field-meta.xml
+    change: modified
+    diff: |
+      @@ -5,3 +5,4 @@
+      -    <length>20</length>
+      -    <type>Text</type>
+      +    <precision>6</precision>
+      +    <scale>0</scale>
+      +    <type>Number</type>

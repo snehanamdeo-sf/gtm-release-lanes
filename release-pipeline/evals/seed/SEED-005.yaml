@@ -1,0 +1,28 @@
+id: SEED-005
+title: Case escalation flow
+category: flow
+author_type: agent
+difficulty: medium
+expected_lane: human_in_the_loop
+naive_lane: human_in_the_loop
+rationale: Automation away from quote-to-cash. Changes behavior, so a person approves.
+tags: []
+files:
+  - path: force-app/main/default/flows/Case_Escalate_After_48h.flow-meta.xml
+    change: added
+    diff: |
+      @@ -0,0 +1,14 @@
+      +<?xml version="1.0" encoding="UTF-8"?>
+      +<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+      +    <label>Case Escalate After 48h</label>
+      +    <processType>AutoLaunchedFlow</processType>
+      +    <recordUpdates>
+      +        <name>Escalate</name>
+      +        <inputAssignments><field>IsEscalated</field><value><booleanValue>true</booleanValue></value></inputAssignments>
+      +        <object>Case</object>
+      +    </recordUpdates>
+      +    <start>
+      +        <object>Case</object>
+      +        <triggerType>RecordAfterSave</triggerType>
+      +    </start>
+      +</Flow>

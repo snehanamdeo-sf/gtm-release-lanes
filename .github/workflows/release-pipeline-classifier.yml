@@ -1,0 +1,18 @@
+name: release-pipeline classifier
+on:
+  pull_request:
+    paths: ["release-pipeline/policy/**", "release-pipeline/classifier/**", "release-pipeline/evals/**", "release-pipeline/tests/**"]
+  push:
+    branches: [main]
+    paths: ["release-pipeline/policy/**", "release-pipeline/classifier/**", "release-pipeline/evals/**", "release-pipeline/tests/**"]
+jobs:
+  test-and-eval:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: release-pipeline}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -e '.[dev]'
+      - run: pytest -q
+      - run: python -m evals --max-under 0.10

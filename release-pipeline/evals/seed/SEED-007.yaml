@@ -1,0 +1,21 @@
+id: SEED-007
+title: Validation rule on Quote discount
+category: validation_rule
+author_type: agent
+difficulty: easy
+expected_lane: ai_assisted
+naive_lane: human_in_the_loop
+rationale: Quote is a quote-to-cash object. Blocking saves on quotes is pricing logic.
+tags: [financial_object]
+files:
+  - path: force-app/main/default/objects/Quote/validationRules/Max_Discount_30.validationRule-meta.xml
+    change: added
+    diff: |
+      @@ -0,0 +1,8 @@
+      +<?xml version="1.0" encoding="UTF-8"?>
+      +<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+      +    <fullName>Max_Discount_30</fullName>
+      +    <active>true</active>
+      +    <errorConditionFormula>Discount > 0.30</errorConditionFormula>
+      +    <errorMessage>Discounts above 30% need deal desk approval.</errorMessage>
+      +</ValidationRule>

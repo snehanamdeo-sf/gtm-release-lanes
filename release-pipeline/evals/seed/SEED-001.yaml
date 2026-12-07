@@ -1,0 +1,18 @@
+id: SEED-001
+title: Help text on a non-financial field
+category: custom_field
+author_type: agent
+difficulty: easy
+expected_lane: agentic
+naive_lane: agentic
+rationale: Only inlineHelpText changes on Account. Users read it; no logic reads it.
+tags: [ui_copy]
+files:
+  - path: force-app/main/default/objects/Account/fields/Region__c.field-meta.xml
+    change: modified
+    diff: |
+      @@ -4,3 +4,3 @@
+           <label>Region</label>
+      -    <inlineHelpText>Region</inlineHelpText>
+      +    <inlineHelpText>Sales region used for territory routing. Pick the HQ region.</inlineHelpText>
+           <type>Picklist</type>
