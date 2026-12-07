@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Discount__c</fullName>
+    <label>Rep Discount</label>
+    <description>Discount the rep offers, in percent. QuoteDiscountPolicy caps it.</description>
+    <inlineHelpText>Percent off the list amount. Above the cap it needs approval.</inlineHelpText>
+    <type>Percent</type>
+    <precision>5</precision>
+    <scale>2</scale>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+</CustomField>

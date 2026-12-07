@@ -1,0 +1,4 @@
+# Only force-app/ is Salesforce source. Everything else here is Python.
+**/__pycache__/**
+**/.sfdx/**
+**/.sf/**
