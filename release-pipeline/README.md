@@ -9,9 +9,9 @@ it touches and how hard it is to undo. Design doc: *Agent-Ready Release Pipeline
 | [`classifier/`](classifier/) | Diff → lane. Rules set the floor, LLM can only raise it | ✅ |
 | [`evals/`](evals/) | Labeled diffs → under-classification rate | ✅ seed set |
 | [`ledger/`](ledger/) | Release → records it changed. Change-event subscriber, snapshots | ✅ mock + offline replay, live untested |
-| [`force-app/`](force-app/) | Quote-to-cash demo org: discount fields, `QuoteTrigger` → `QuoteDiscountPolicy` | ✅ builds locally, not yet deployed |
-| [`scripts/`](scripts/) | `org-login.sh`, `deploy.sh` (deploys, then records the release in the ledger) | ✅ |
-| [`demo/bad-release/`](demo/bad-release/) | Ship a bad discount trigger, list exactly the quotes it changed | ✅ offline, live needs an org |
+| [`apps/salesforce-org/`](apps/salesforce-org/) | Quote-to-cash demo org: discount fields, `QuoteTrigger` → `QuoteDiscountPolicy` | ✅ builds locally, not yet deployed |
+| [`apps/salesforce-org/scripts/`](apps/salesforce-org/scripts/) | `org-login.sh`, `deploy.sh` (deploys, then records the release in the ledger) | ✅ |
+| [`demos/bad-release/`](demos/bad-release/) | Ship a bad discount trigger, list exactly the quotes it changed | ✅ offline, live needs an org |
 
 ## The three lanes
 

@@ -3,8 +3,8 @@
 **One line:** ship a trigger that quietly rewrites discounts, then ask the ledger exactly which quotes it touched and which ones are safe to put back.
 
 ```bash
-release-pipeline/demo/bad-release/run_offline.sh     # 2 seconds, no org
-release-pipeline/demo/bad-release/run_live.sh        # ~5 minutes, your Developer Edition org
+release-pipeline/demos/bad-release/run_offline.sh     # 2 seconds, no org
+release-pipeline/demos/bad-release/run_live.sh        # ~5 minutes, your Developer Edition org
 ```
 
 ## The story
@@ -63,10 +63,10 @@ The write-set comes from the Apex itself (`ledger/release_ledger/writeset.py`): 
 
 ```bash
 cd release-pipeline
-scripts/org-login.sh                                     # browser login to your Developer Edition org
-scripts/deploy.sh 500 human_in_the_loop "Quote-to-cash demo app"   # deploy + seed Q1..Q4
-pip install -e 'ledger[live]' -e .                       # gRPC/Avro, plus the classifier
-demo/bad-release/run_live.sh
+apps/salesforce-org/scripts/org-login.sh                 # browser login to your Developer Edition org
+apps/salesforce-org/scripts/deploy.sh 500 human_in_the_loop "Quote-to-cash demo app"   # deploy + seed Q1..Q4
+pip install -e 'ledger[live]' -e ./classifier            # gRPC/Avro, plus the classifier
+demos/bad-release/run_live.sh
 ```
 
 `run_live.sh` copies the bad classes in, deploys them as the next release, restores the files right after (a trap does it even on failure), edits the four quotes with the sf CLI, deploys the fix, and prints the report with quote names.

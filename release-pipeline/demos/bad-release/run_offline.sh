@@ -12,6 +12,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 RP="$(cd "$HERE/../.." && pwd)"                 # release-pipeline/
+APP="$RP/apps/salesforce-org"                   # the SFDX project
 FIX="$HERE/fixtures"
 WORK="$(mktemp -d)"
 DATA="$WORK/ledger"
@@ -20,7 +21,7 @@ t() { python3 -c "import json,sys; print(json.load(open('$FIX/timeline.json'))['
 
 # A scratch git repo holding a copy of force-app, so the real repo is never touched
 # and the classifier sees a real git diff.
-cp -r "$RP/force-app" "$WORK/force-app"
+cp -r "$APP/force-app" "$WORK/force-app"
 git -C "$WORK" init -q && git -C "$WORK" add force-app
 git -C "$WORK" -c user.name=demo -c user.email=demo@example.com commit -qm "release 500"
 CLASSES="$WORK/force-app/main/default/classes"
