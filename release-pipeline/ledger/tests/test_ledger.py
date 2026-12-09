@@ -89,3 +89,31 @@ def test_empty_feeds_load(tmp_path):
     c = load(tmp_path)
     assert q.what_changed(c, "418") == []
     assert q.silent_changes(c) == []
+
+
+def test_redelivered_events_load_once(tmp_path, capsys):
+    import shutil
+    from release_ledger import store
+    data = tmp_path / "data"
+    shutil.copytree(store.DEFAULT_DATA, data)
+    lines = (data / "record_changes.jsonl").read_text().splitlines()
+    clean = store.load(data).execute("SELECT COUNT(*) FROM record_changes").fetchone()[0]
+    (data / "record_changes.jsonl").write_text("\n".join(lines + lines[:3]) + "\n")  # replay after a crash
+    conn = store.load(data)
+    assert conn.execute("SELECT COUNT(*) FROM record_changes").fetchone()[0] == clean
+    assert "skipped 3 re-delivered" in capsys.readouterr().err
+
+
+def test_conflicting_event_id_fails_loudly(tmp_path):
+    import json
+    import shutil
+    import pytest
+    from release_ledger import store
+    data = tmp_path / "data"
+    shutil.copytree(store.DEFAULT_DATA, data)
+    lines = (data / "record_changes.jsonl").read_text().splitlines()
+    bad = json.loads(lines[0])
+    bad["new_value"] = "something else"
+    (data / "record_changes.jsonl").write_text("\n".join(lines + [json.dumps(bad)]) + "\n")
+    with pytest.raises(ValueError, match="different content"):
+        store.load(data)
