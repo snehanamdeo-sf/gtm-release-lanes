@@ -87,6 +87,7 @@ class Report:
     policy: Policy
     llm: bool
     extra: dict = field(default_factory=dict)
+    show_holdout: bool = False
 
     def _cmp(self, predicted: str, case: Case) -> int:
         """-1 under, 0 correct, +1 over."""
@@ -114,6 +115,20 @@ class Report:
             return None
         return sum(self._cmp(r.case.naive_lane, r.case) < 0 for r in labeled) / len(labeled)
 
+    def visible(self, rows: list[Row]) -> list[Row]:
+        """Rows whose details may be shown. Holdout misses stay hidden unless a human asks for them:
+        reading them is how holdout turns into tuning data."""
+        return rows if self.show_holdout else [r for r in rows if split_of(r.case.id) != "holdout"]
+
+    def split_rates(self) -> dict[str, dict]:
+        out = {}
+        for split in ("dev", "holdout"):
+            rows = [r for r in self.rows if split_of(r.case.id) == split]
+            if rows:
+                under = sum(self.outcome(r) < 0 for r in rows)
+                out[split] = {"cases": len(rows), "under": under, "under_rate": round(under / len(rows), 3)}
+        return out
+
     def summary(self) -> dict:
         n = len(self.rows)
         out = {
@@ -123,14 +138,17 @@ class Report:
             "over_rate": round(self.rate(self.over), 3),
             "accuracy": round(1 - self.rate(self.under) - self.rate(self.over), 3),
             "naive_under_rate": self.naive_under_rate(),
-            "under_ids": [r.case.id for r in self.under],
-            "over_ids": [r.case.id for r in self.over],
+            "under_ids": [r.case.id for r in self.visible(self.under)],
+            "over_ids": [r.case.id for r in self.visible(self.over)],
+            "hidden_holdout_ids": len(self.under) + len(self.over)
+            - len(self.visible(self.under)) - len(self.visible(self.over)),
+            "by_split": self.split_rates(),
         }
         if self.llm:
             rules_under = [r for r in self.rows if self._cmp(r.result.rules_lane, r.case) < 0]
-            out["llm_fixed_under"] = [r.case.id for r in rules_under if self.outcome(r) >= 0]
+            out["llm_fixed_under"] = [r.case.id for r in self.visible(rules_under) if self.outcome(r) >= 0]
             out["llm_added_over"] = [
-                r.case.id for r in self.rows
+                r.case.id for r in self.visible(self.rows)
                 if r.result.escalated_by_llm and self.outcome(r) > 0 and self._cmp(r.result.rules_lane, r.case) <= 0
             ]
         return out
@@ -147,21 +165,25 @@ class Report:
             f"| Over-classification rate (reviewer cost) | {s['over_rate']:.1%} ({len(self.over)}) |",
             f"| Exact or acceptable | {s['accuracy']:.1%} |",
         ]
+        for split, v in s["by_split"].items():
+            lines.append(f"| Under-classification, {split} split | "
+                         f"{v['under_rate']:.1%} ({v['under']} of {v['cases']}) |")
         if s["naive_under_rate"] is not None:
             lines.append(f"| Naive path/size baseline, under-rate | {s['naive_under_rate']:.1%} |")
         if self.llm:
             lines.append(f"| Rules misses the LLM caught | {len(s['llm_fixed_under'])} |")
             lines.append(f"| Over-classifications the LLM added | {len(s['llm_added_over'])} |")
 
-        lines += ["", "Confusion (rows = expected, cols = predicted):", "",
+        hidden = "" if self.show_holdout else " (dev cases only; holdout is shown as a rate)"
+        lines += ["", f"Confusion (rows = expected, cols = predicted){hidden}:", "",
                   "| expected \\ predicted | " + " | ".join(lanes) + " |",
                   "|---|" + "---|" * len(lanes)]
-        cm = Counter((r.case.expected_lane, r.predicted) for r in self.rows)
+        cm = Counter((r.case.expected_lane, r.predicted) for r in self.visible(self.rows))
         for e in lanes:
             lines.append(f"| {e} | " + " | ".join(str(cm[(e, p)]) for p in lanes) + " |")
 
         by_tag: dict[str, list[Row]] = defaultdict(list)
-        for r in self.rows:
+        for r in self.visible(self.rows):
             for t in r.case.tags:
                 by_tag[t].append(r)
         if by_tag:
@@ -169,18 +191,23 @@ class Report:
             for t, rows in sorted(by_tag.items(), key=lambda kv: -len(kv[1])):
                 lines.append(f"| {t} | {len(rows)} | {sum(self.outcome(r) < 0 for r in rows)} |")
 
-        if self.under:
+        shown = self.visible(self.under)
+        if shown:
             lines += ["", "### Under-classified (fix these first)", ""]
-            for r in self.under:
+            for r in shown:
                 lines.append(f"- **{r.case.id}** {r.case.title}: expected `{r.case.expected_lane}`, "
                              f"got `{r.predicted}`. {r.case.rationale}")
+        if len(shown) < len(self.under):
+            lines += ["", f"{len(self.under) - len(shown)} holdout misses not shown. "
+                      "Do not tune on them; a human labeler can see them with --show-holdout-misses."]
         return "\n".join(lines)
 
 
-def run(cases: list[Case], policy: Policy | None = None, reviewer: Reviewer | None = None) -> Report:
+def run(cases: list[Case], policy: Policy | None = None, reviewer: Reviewer | None = None,
+        show_holdout: bool = False) -> Report:
     policy = policy or default_policy()
     rows = []
     for c in cases:
         files = [file_change(f.path, f.change, f.diff) for f in c.files]
         rows.append(Row(c, classify(files, policy, reviewer=reviewer, context=c.context)))
-    return Report(rows, policy, llm=reviewer is not None)
+    return Report(rows, policy, llm=reviewer is not None, show_holdout=show_holdout)

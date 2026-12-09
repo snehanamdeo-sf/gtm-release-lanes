@@ -22,6 +22,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--split", choices=["all", "dev", "holdout"], default="all",
                     help="dev = cases rules may be tuned on; holdout = never look at misses here")
     ap.add_argument("--json", type=Path, help="write the summary as JSON here")
+    ap.add_argument("--show-holdout-misses", action="store_true",
+                    help="list holdout misses too. For a human labeler only; agents must not use it")
     a = ap.parse_args(argv)
 
     paths = a.paths or [p for p in DEFAULTS if p.exists()]
@@ -32,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.llm:
         from classifier.llm import ClaudeReviewer
         reviewer = ClaudeReviewer()
-    report = run(cases, reviewer=reviewer)
+    report = run(cases, reviewer=reviewer, show_holdout=a.show_holdout_misses)
     print(report.markdown())
     if a.json:
         a.json.parent.mkdir(parents=True, exist_ok=True)
