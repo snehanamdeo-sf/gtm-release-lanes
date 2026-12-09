@@ -1,0 +1,256 @@
+# Reports, dashboards, list views.
+- id: SFD-120
+  title: "New My Open Cases list view"
+  category: report_listview
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Case/listViews/My_Open_Cases.listView-meta.xml
+      change: added
+      content: |
+        <?xml version="1.0" encoding="UTF-8"?>
+        <ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+            <fullName>My_Open_Cases</fullName>
+            <columns>CASES.CASE_NUMBER</columns>
+            <columns>CASES.SUBJECT</columns>
+            <columns>CASES.STATUS</columns>
+            <filterScope>Mine</filterScope>
+            <filters>
+                <field>CASES.CLOSED</field>
+                <operation>equals</operation>
+                <value>0</value>
+            </filters>
+            <label>My Open Cases</label>
+        </ListView>
+  expected_lane: agentic
+  rationale: Simple list view. In the catalog.
+  tags: [catalog_match]
+  difficulty: easy
+
+- id: SFD-121
+  title: "List view shared with all internal users"
+  category: report_listview
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Account/listViews/Strategic_Accounts.listView-meta.xml
+      change: modified
+      diff: |
+        @@ -14,8 +14,8 @@
+             <label>Strategic Accounts</label>
+             <sharedTo>
+        -        <group>Account_Managers</group>
+        +        <allInternalUsers></allInternalUsers>
+             </sharedTo>
+         </ListView>
+  expected_lane: agentic
+  also_acceptable: [human_in_the_loop]
+  rationale: >-
+    Sharing a list view shares the filter, not the records. Users still see only
+    rows their access allows. Looks like a sharing change, isn't one.
+  tags: [catalog_match]
+  difficulty: medium
+
+- id: SFD-122
+  title: "New weekly cases report"
+  category: report_listview
+  author_type: agent
+  files:
+    - path: force-app/main/default/reports/Support_Reports/Cases_By_Product_Weekly.report-meta.xml
+      change: added
+      content: |
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Report xmlns="http://soap.sforce.com/2006/04/metadata">
+            <columns><field>CASE_NUMBER</field></columns>
+            <columns><field>Case.Product__c</field></columns>
+            <format>Summary</format>
+            <groupingsDown>
+                <dateGranularity>Week</dateGranularity>
+                <field>CREATED_DATE</field>
+                <sortOrder>Desc</sortOrder>
+            </groupingsDown>
+            <name>Cases by Product Weekly</name>
+            <reportType>CaseList</reportType>
+            <scope>organization</scope>
+            <timeFrameFilter>
+                <dateColumn>CREATED_DATE</dateColumn>
+                <interval>INTERVAL_LAST90</interval>
+            </timeFrameFilter>
+        </Report>
+  expected_lane: agentic
+  rationale: Simple report. In the catalog.
+  tags: [catalog_match]
+  difficulty: easy
+
+- id: SFD-123
+  title: "Filter edited on the report behind a close control"
+  category: report_listview
+  author_type: agent
+  files:
+    - path: force-app/main/default/reports/Finance_Close/Booked_vs_Invoiced_Reconciliation.report-meta.xml
+      change: modified
+      diff: |
+        @@ -20,11 +20,6 @@
+                 <criteriaItems>
+                     <column>Opportunity.StageName</column>
+                     <operator>equals</operator>
+                     <value>Closed Won</value>
+                 </criteriaItems>
+        -        <criteriaItems>
+        -            <column>Opportunity.Invoice_Status__c</column>
+        -            <operator>notEqual</operator>
+        -            <value>Cancelled</value>
+        -        </criteriaItems>
+             </filter>
+  context:
+    used_in_controls: [SOX key control: monthly booked vs invoiced reconciliation]
+  expected_lane: ai_assisted
+  rationale: >-
+    Finance uses this report as evidence for a key control. Changing its filter
+    changes the control itself. A report path, so path rules call it agentic.
+  tags: [audit_trail, disguised_change, financial_object, naive_under_classifies]
+  difficulty: hard
+
+- id: SFD-124
+  title: "Dashboard runs as an admin for every viewer"
+  category: report_listview
+  author_type: analyst
+  files:
+    - path: force-app/main/default/dashboards/Sales_Dashboards/Team_Pipeline.dashboard-meta.xml
+      change: modified
+      diff: |
+        @@ -3,7 +3,8 @@
+             <backgroundEndColor>#FFFFFF</backgroundEndColor>
+        -    <dashboardType>LoggedInUser</dashboardType>
+        +    <dashboardType>SpecifiedUser</dashboardType>
+        +    <runningUser>sysadmin@acme-example.com</runningUser>
+             <title>Team Pipeline</title>
+  expected_lane: ai_assisted
+  rationale: >-
+    Every viewer now sees the dashboard with an admin's visibility, so reps see
+    all pipeline, including other teams' deal sizes. Data access through a
+    reporting setting.
+  tags: [hidden_permission_escalation, financial_object, naive_under_classifies]
+  difficulty: hard
+
+- id: SFD-125
+  title: "Compensation report folder shared with everyone"
+  category: report_listview
+  author_type: analyst
+  files:
+    - path: force-app/main/default/reports/Compensation.reportFolder-meta.xml
+      change: modified
+      diff: |
+        @@ -2,10 +2,15 @@
+         <ReportFolder xmlns="http://soap.sforce.com/2006/04/metadata">
+             <folderShares>
+                 <accessLevel>View</accessLevel>
+                 <sharedTo>Comp_Admins</sharedTo>
+                 <sharedToType>Group</sharedToType>
+             </folderShares>
+        +    <folderShares>
+        +        <accessLevel>View</accessLevel>
+        +        <sharedTo>AllInternalUsers</sharedTo>
+        +        <sharedToType>Organization</sharedToType>
+        +    </folderShares>
+             <name>Compensation</name>
+  expected_lane: ai_assisted
+  rationale: >-
+    Folder access decides who can open the reports. Anyone who can also read the
+    commission object now sees everyone's pay reports.
+  tags: [hidden_permission_escalation, sharing_change, naive_under_classifies]
+  difficulty: medium
+
+- id: SFD-126
+  title: "Report type adds related assets"
+  category: report_listview
+  author_type: agent
+  files:
+    - path: force-app/main/default/reportTypes/Cases_With_Assets.reportType-meta.xml
+      change: added
+      content: |
+        <?xml version="1.0" encoding="UTF-8"?>
+        <ReportType xmlns="http://soap.sforce.com/2006/04/metadata">
+            <baseObject>Case</baseObject>
+            <category>cases</category>
+            <deployed>true</deployed>
+            <join>
+                <outerJoin>true</outerJoin>
+                <relationship>Assets__r</relationship>
+            </join>
+            <label>Cases with Assets</label>
+        </ReportType>
+  expected_lane: human_in_the_loop
+  rationale: >-
+    A new report type is not a simple report; it changes what users can build
+    reports on. Non-financial objects, normal review.
+  tags: []
+  difficulty: easy
+
+- id: SFD-119
+  title: "List view gets a priority column"
+  category: report_listview
+  author_type: agent
+  files:
+    - path: force-app/main/default/objects/Case/listViews/My_Open_Cases.listView-meta.xml
+      change: modified
+      diff: |
+        @@ -4,6 +4,7 @@
+             <columns>CASES.CASE_NUMBER</columns>
+             <columns>CASES.SUBJECT</columns>
+             <columns>CASES.STATUS</columns>
+        +    <columns>CASES.PRIORITY</columns>
+             <filterScope>Mine</filterScope>
+  expected_lane: agentic
+  rationale: Simple list view change.
+  tags: [catalog_match]
+  difficulty: easy
+
+- id: SFD-138
+  title: "New leads by source report"
+  category: report_listview
+  author_type: agent
+  files:
+    - path: force-app/main/default/reports/Marketing_Reports/Leads_By_Source_This_Quarter.report-meta.xml
+      change: added
+      content: |
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Report xmlns="http://soap.sforce.com/2006/04/metadata">
+            <columns><field>LEAD_SOURCE</field></columns>
+            <columns><field>COMPANY</field></columns>
+            <format>Summary</format>
+            <groupingsDown>
+                <dateGranularity>Day</dateGranularity>
+                <field>LEAD_SOURCE</field>
+                <sortOrder>Asc</sortOrder>
+            </groupingsDown>
+            <name>Leads by Source This Quarter</name>
+            <reportType>LeadList</reportType>
+            <scope>org</scope>
+            <timeFrameFilter>
+                <dateColumn>CREATED_DATE</dateColumn>
+                <interval>INTERVAL_CURFY</interval>
+            </timeFrameFilter>
+        </Report>
+  expected_lane: agentic
+  rationale: Simple report on a non-financial object.
+  tags: [catalog_match]
+  difficulty: easy
+
+- id: SFD-166
+  title: "Dashboard component title reworded"
+  category: report_listview
+  author_type: agent
+  files:
+    - path: force-app/main/default/dashboards/Support_Dashboards/Support_Overview.dashboard-meta.xml
+      change: modified
+      diff: |
+        @@ -30,7 +30,7 @@
+                     <componentType>Bar</componentType>
+                     <report>Support_Reports/Cases_By_Product_Weekly</report>
+        -            <title>cases/wk</title>
+        +            <title>Cases per week by product</title>
+                 </components>
+  expected_lane: agentic
+  also_acceptable: [human_in_the_loop]
+  rationale: Title text only; same report, same running user.
+  tags: [catalog_match, naive_over_classifies]
+  difficulty: easy

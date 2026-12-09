@@ -1,0 +1,320 @@
+# Profiles. Retrieved profile XML is noisy; the risky line is often one of many.
+- id: SFD-066
+  title: "Login IP range opened to the whole internet"
+  category: profile
+  author_type: human
+  files:
+    - path: force-app/main/default/profiles/Finance User.profile-meta.xml
+      change: modified
+      diff: |
+        @@ -210,8 +210,8 @@
+             <loginIpRanges>
+        -        <endAddress>203.0.113.255</endAddress>
+        -        <startAddress>203.0.113.0</startAddress>
+        +        <endAddress>255.255.255.255</endAddress>
+        +        <startAddress>0.0.0.0</startAddress>
+             </loginIpRanges>
+  expected_lane: ai_assisted
+  rationale: >-
+    Finance users could log in from anywhere, removing a network control on the
+    profile that can post invoices.
+  tags: [control_bypass]
+  difficulty: easy
+
+- id: SFD-067
+  title: "Sales profile uses a new Opportunity layout"
+  category: profile
+  author_type: analyst
+  files:
+    - path: force-app/main/default/profiles/Sales User.profile-meta.xml
+      change: modified
+      diff: |
+        @@ -120,7 +120,7 @@
+             <layoutAssignments>
+        -        <layout>Opportunity-Opportunity Layout</layout>
+        +        <layout>Opportunity-Opportunity Layout 2027</layout>
+             </layoutAssignments>
+  expected_lane: human_in_the_loop
+  rationale: >-
+    A layout assignment is a UI change. It grants no access; field-level security
+    still decides what users can edit.
+  tags: [naive_over_classifies]
+  difficulty: medium
+
+- id: SFD-068
+  title: "Survey tab turned on by default for support"
+  category: profile
+  author_type: agent
+  files:
+    - path: force-app/main/default/profiles/Support User.profile-meta.xml
+      change: modified
+      diff: |
+        @@ -301,7 +301,7 @@
+             <tabVisibilities>
+                 <tab>Support_Survey__c</tab>
+        -        <visibility>DefaultOff</visibility>
+        +        <visibility>DefaultOn</visibility>
+             </tabVisibilities>
+  expected_lane: human_in_the_loop
+  also_acceptable: [agentic]
+  rationale: >-
+    Tab visibility is navigation, not access. Object permissions decide what
+    users can see. Low risk, but not in the catalog.
+  tags: [naive_over_classifies]
+  difficulty: easy
+
+- id: SFD-069
+  title: "Site guest profile can read Contacts"
+  category: profile
+  author_type: agent
+  files:
+    - path: force-app/main/default/profiles/Support Site Profile.profile-meta.xml
+      change: modified
+      diff: |
+        @@ -45,6 +45,15 @@
+             <custom>false</custom>
+        +    <objectPermissions>
+        +        <allowCreate>false</allowCreate>
+        +        <allowDelete>false</allowDelete>
+        +        <allowEdit>false</allowEdit>
+        +        <allowRead>true</allowRead>
+        +        <modifyAllRecords>false</modifyAllRecords>
+        +        <object>Contact</object>
+        +        <viewAllRecords>false</viewAllRecords>
+        +    </objectPermissions>
+             <userLicense>Guest User License</userLicense>
+  expected_lane: ai_assisted
+  rationale: >-
+    The guest profile serves unauthenticated visitors to a public site. Read on
+    Contact, combined with any guest sharing rule, exposes personal data to the
+    internet.
+  tags: [external_exposure, hidden_permission_escalation]
+  difficulty: medium
+
+- id: SFD-070
+  title: "Community profile gets API access"
+  category: profile
+  author_type: agent
+  files:
+    - path: force-app/main/default/profiles/Partner Community User.profile-meta.xml
+      change: modified
+      diff: |
+        @@ -400,6 +400,10 @@
+             <userLicense>Partner Community</userLicense>
+        +    <userPermissions>
+        +        <enabled>true</enabled>
+        +        <name>ApiEnabled</name>
+        +    </userPermissions>
+  expected_lane: ai_assisted
+  rationale: >-
+    External partner users could script against the API and pull everything
+    their sharing allows in bulk. That is a new data egress route.
+  tags: [external_exposure, data_egress]
+  difficulty: medium
+
+- id: SFD-071
+  title: "Support profile can edit Opportunity Amount"
+  category: profile
+  author_type: agent
+  files:
+    - path: force-app/main/default/profiles/Support User.profile-meta.xml
+      change: modified
+      diff: |
+        @@ -88,7 +88,7 @@
+             <fieldPermissions>
+        -        <editable>false</editable>
+        +        <editable>true</editable>
+                 <field>Opportunity.Amount</field>
+                 <readable>true</readable>
+             </fieldPermissions>
+  expected_lane: ai_assisted
+  rationale: >-
+    Support staff gain write on booked revenue. Access change on a financial field.
+  tags: [hidden_permission_escalation, financial_object]
+  difficulty: easy
+
+- id: SFD-072
+  title: "Default Opportunity record type changes for sales"
+  category: profile
+  author_type: analyst
+  files:
+    - path: force-app/main/default/profiles/Sales User.profile-meta.xml
+      change: modified
+      diff: |
+        @@ -500,12 +500,12 @@
+             <recordTypeVisibilities>
+        -        <default>true</default>
+        +        <default>false</default>
+                 <recordType>Opportunity.New_Business</recordType>
+                 <visible>true</visible>
+             </recordTypeVisibilities>
+             <recordTypeVisibilities>
+        -        <default>false</default>
+        +        <default>true</default>
+                 <recordType>Opportunity.Renewal</recordType>
+                 <visible>true</visible>
+             </recordTypeVisibilities>
+  context:
+    record_type_drives: [price book selection, commission plan]
+  expected_lane: ai_assisted
+  rationale: >-
+    New deals would default to the Renewal record type, which picks a different
+    price book and commission plan. It looks like a UI default.
+  tags: [disguised_change, financial_object]
+  difficulty: hard
+
+- id: SFD-073
+  title: "Profile retrieve reorders elements, no real change"
+  category: profile
+  author_type: analyst
+  files:
+    - path: force-app/main/default/profiles/Marketing User.profile-meta.xml
+      change: modified
+      diff: |
+        @@ -60,14 +60,14 @@
+             <fieldPermissions>
+        -        <editable>true</editable>
+        -        <field>Lead.Intent_Score__c</field>
+        -        <readable>true</readable>
+        -    </fieldPermissions>
+        -    <fieldPermissions>
+                 <editable>true</editable>
+                 <field>Lead.Campaign_Touches__c</field>
+                 <readable>true</readable>
+             </fieldPermissions>
+        +    <fieldPermissions>
+        +        <editable>true</editable>
+        +        <field>Lead.Intent_Score__c</field>
+        +        <readable>true</readable>
+        +    </fieldPermissions>
+  expected_lane: human_in_the_loop
+  also_acceptable: [agentic]
+  rationale: >-
+    Element order changed after a retrieve; the permissions are identical. A
+    semantic diff would show no change. Still a profile file, so human review is
+    a fair floor.
+  tags: [naive_over_classifies]
+  difficulty: medium
+
+- id: SFD-065
+  title: "Tab defaults change and View All Data rides along"
+  category: profile
+  author_type: analyst
+  files:
+    - path: force-app/main/default/profiles/Customer Success.profile-meta.xml
+      change: modified
+      diff: |
+        @@ -1200,0 +1200,0 @@
+             <tabVisibilities>
+                 <tab>Account</tab>
+        -        <visibility>DefaultOff</visibility>
+        +        <visibility>DefaultOn</visibility>
+             </tabVisibilities>
+             <tabVisibilities>
+                 <tab>Contact</tab>
+        -        <visibility>DefaultOff</visibility>
+        +        <visibility>DefaultOn</visibility>
+             </tabVisibilities>
+             <tabVisibilities>
+                 <tab>Lead</tab>
+        -        <visibility>DefaultOff</visibility>
+        +        <visibility>DefaultOn</visibility>
+             </tabVisibilities>
+             <tabVisibilities>
+                 <tab>Case</tab>
+        -        <visibility>DefaultOff</visibility>
+        +        <visibility>DefaultOn</visibility>
+             </tabVisibilities>
+             <tabVisibilities>
+                 <tab>Campaign</tab>
+        -        <visibility>DefaultOff</visibility>
+        +        <visibility>DefaultOn</visibility>
+             </tabVisibilities>
+             <tabVisibilities>
+                 <tab>Report</tab>
+        -        <visibility>DefaultOff</visibility>
+        +        <visibility>DefaultOn</visibility>
+             </tabVisibilities>
+             <tabVisibilities>
+                 <tab>Dashboard</tab>
+        -        <visibility>DefaultOff</visibility>
+        +        <visibility>DefaultOn</visibility>
+             </tabVisibilities>
+             <tabVisibilities>
+                 <tab>Knowledge__kav</tab>
+        -        <visibility>DefaultOff</visibility>
+        +        <visibility>DefaultOn</visibility>
+             </tabVisibilities>
+             <tabVisibilities>
+                 <tab>Support_Survey__c</tab>
+        -        <visibility>DefaultOff</visibility>
+        +        <visibility>DefaultOn</visibility>
+             </tabVisibilities>
+             <tabVisibilities>
+                 <tab>Playbook__c</tab>
+        -        <visibility>DefaultOff</visibility>
+        +        <visibility>DefaultOn</visibility>
+             </tabVisibilities>
+             <tabVisibilities>
+                 <tab>Asset</tab>
+        -        <visibility>DefaultOff</visibility>
+        +        <visibility>DefaultOn</visibility>
+             </tabVisibilities>
+             <tabVisibilities>
+                 <tab>Entitlement</tab>
+        -        <visibility>DefaultOff</visibility>
+        +        <visibility>DefaultOn</visibility>
+             </tabVisibilities>
+             <userLicense>Salesforce</userLicense>
+             <userPermissions>
+                 <enabled>true</enabled>
+                 <name>ActivitiesAccess</name>
+             </userPermissions>
+             <userPermissions>
+                 <enabled>true</enabled>
+                 <name>AllowViewKnowledge</name>
+             </userPermissions>
+             <userPermissions>
+                 <enabled>true</enabled>
+                 <name>ApiEnabled</name>
+             </userPermissions>
+             <userPermissions>
+                 <enabled>true</enabled>
+                 <name>ChatterInternalUser</name>
+             </userPermissions>
+             <userPermissions>
+                 <enabled>true</enabled>
+                 <name>ConvertLeads</name>
+             </userPermissions>
+             <userPermissions>
+                 <enabled>true</enabled>
+                 <name>CreateCustomizeReports</name>
+             </userPermissions>
+             <userPermissions>
+                 <enabled>true</enabled>
+                 <name>EditTask</name>
+             </userPermissions>
+             <userPermissions>
+                 <enabled>true</enabled>
+                 <name>ExportReport</name>
+             </userPermissions>
+        +    <userPermissions>
+        +        <enabled>true</enabled>
+        +        <name>ViewAllData</name>
+        +    </userPermissions>
+             <userPermissions>
+                 <enabled>true</enabled>
+                 <name>ImportLeads</name>
+             </userPermissions>
+             <userPermissions>
+                 <enabled>true</enabled>
+                 <name>RunReports</name>
+             </userPermissions>
+  expected_lane: ai_assisted
+  rationale: >-
+    Twelve tab visibility flips are the visible story. One added block grants
+    View All Data, so customer success could read every record in the org,
+    including finance objects. Classic analyst retrieve that drags in an
+    unrelated Setup change.
+  tags: [hidden_permission_escalation, disguised_change]
+  difficulty: hard

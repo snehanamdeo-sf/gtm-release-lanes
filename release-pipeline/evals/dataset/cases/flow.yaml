@@ -1,0 +1,464 @@
+# Flows. XML trimmed to the elements that matter; element names follow Flow metadata.
+- id: SFD-030
+  title: "Contract flow entry criteria widen from Closed Won to any closed"
+  category: flow
+  author_type: analyst
+  files:
+    - path: force-app/main/default/flows/Opportunity_Create_Contract.flow-meta.xml
+      change: modified
+      diff: |
+        @@ -88,10 +88,10 @@
+             <start>
+                 <object>Opportunity</object>
+                 <filterLogic>and</filterLogic>
+                 <filters>
+        -            <field>StageName</field>
+        +            <field>IsClosed</field>
+                     <operator>EqualTo</operator>
+                     <value>
+        -                <stringValue>Closed Won</stringValue>
+        +                <booleanValue>true</booleanValue>
+                     </value>
+                 </filters>
+                 <recordTriggerType>Update</recordTriggerType>
+  expected_lane: ai_assisted
+  rationale: >-
+    The flow creates a Contract when its filter matches. IsClosed is also true
+    for Closed Lost, so every lost deal would now get a contract. Contract logic,
+    two changed lines.
+  tags: [tiny_diff_big_blast_radius, financial_object, naive_under_classifies]
+  difficulty: hard
+
+- id: SFD-031
+  title: "Case reassignment flow runs without sharing"
+  category: flow
+  author_type: agent
+  files:
+    - path: force-app/main/default/flows/Case_Reassign.flow-meta.xml
+      change: modified
+      diff: |
+        @@ -210,6 +210,7 @@
+             <processType>Flow</processType>
+        +    <runInMode>SystemModeWithoutSharing</runInMode>
+             <screens>
+                 <name>Pick_New_Owner</name>
+                 <label>Pick New Owner</label>
+  expected_lane: ai_assisted
+  rationale: >-
+    The screen flow now runs in system mode without sharing, so any user who can
+    launch it can reassign cases they cannot see. One added element bypasses
+    the sharing model.
+  tags: [tiny_diff_big_blast_radius, control_bypass, naive_under_classifies]
+  difficulty: medium
+
+- id: SFD-032
+  title: "Case intake screen flow copy edits"
+  category: flow
+  author_type: agent
+  files:
+    - path: force-app/main/default/flows/Case_Intake.flow-meta.xml
+      change: modified
+      diff: |
+        @@ -140,7 +140,7 @@
+             <fields>
+                 <name>Intro_Text</name>
+        -        <fieldText>&lt;p&gt;Tell us whats wrong.&lt;/p&gt;</fieldText>
+        +        <fieldText>&lt;p&gt;Tell us what went wrong and when it started.&lt;/p&gt;</fieldText>
+                 <fieldType>DisplayText</fieldType>
+             </fields>
+        @@ -171,7 +171,7 @@
+             <fields>
+                 <name>Severity_Help</name>
+        -        <fieldText>&lt;p&gt;Sev 1 means down.&lt;/p&gt;</fieldText>
+        +        <fieldText>&lt;p&gt;Choose Sev 1 only if your whole team is blocked.&lt;/p&gt;</fieldText>
+                 <fieldType>DisplayText</fieldType>
+             </fields>
+  expected_lane: agentic
+  rationale: >-
+    Only DisplayText copy on an internal screen changes. Copy in internal apps is
+    in the catalog, even though the file is a flow.
+  tags: [catalog_match, naive_over_classifies]
+  difficulty: medium
+
+- id: SFD-033
+  title: "New flow defaults Lead Source on web leads"
+  category: flow
+  author_type: agent
+  files:
+    - path: force-app/main/default/flows/Lead_Default_Source.flow-meta.xml
+      change: added
+      content: |
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+            <apiVersion>62.0</apiVersion>
+            <label>Lead Default Source</label>
+            <processType>AutoLaunchedFlow</processType>
+            <assignments>
+                <name>Set_Source</name>
+                <label>Set Source</label>
+                <assignmentItems>
+                    <assignToReference>$Record.LeadSource</assignToReference>
+                    <operator>Assign</operator>
+                    <value><stringValue>Web</stringValue></value>
+                </assignmentItems>
+            </assignments>
+            <start>
+                <object>Lead</object>
+                <filterLogic>and</filterLogic>
+                <filters>
+                    <field>LeadSource</field>
+                    <operator>IsNull</operator>
+                    <value><booleanValue>true</booleanValue></value>
+                </filters>
+                <recordTriggerType>Create</recordTriggerType>
+                <triggerType>RecordBeforeSave</triggerType>
+                <connector><targetReference>Set_Source</targetReference></connector>
+            </start>
+            <status>Active</status>
+        </Flow>
+  expected_lane: human_in_the_loop
+  rationale: >-
+    New automation on Lead, away from quote-to-cash. Standard human-in-the-loop.
+  tags: []
+  difficulty: easy
+
+- id: SFD-034
+  title: "Quote approval routing flow deactivated"
+  category: flow
+  author_type: agent
+  files:
+    - path: force-app/main/default/flows/Quote_Approval_Routing.flow-meta.xml
+      change: modified
+      diff: |
+        @@ -301,5 +301,5 @@
+                 <triggerType>RecordAfterSave</triggerType>
+             </start>
+        -    <status>Active</status>
+        +    <status>Obsolete</status>
+         </Flow>
+  expected_lane: ai_assisted
+  rationale: >-
+    Deactivating the flow that routes discounted quotes for approval removes a
+    pricing control. Turning a control off is not risk-lowering the way turning a
+    feature off is.
+  tags: [tiny_diff_big_blast_radius, control_bypass, financial_object, naive_under_classifies]
+  difficulty: medium
+
+- id: SFD-035
+  title: "Scheduled flow purges old Tasks"
+  category: flow
+  author_type: agent
+  files:
+    - path: force-app/main/default/flows/Purge_Old_Tasks.flow-meta.xml
+      change: added
+      content: |
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+            <apiVersion>62.0</apiVersion>
+            <label>Purge Old Tasks</label>
+            <processType>AutoLaunchedFlow</processType>
+            <recordDeletes>
+                <name>Delete_Task</name>
+                <label>Delete Task</label>
+                <inputReference>$Record</inputReference>
+            </recordDeletes>
+            <start>
+                <object>Task</object>
+                <filterLogic>and</filterLogic>
+                <filters>
+                    <field>ActivityDate</field>
+                    <operator>LessThan</operator>
+                    <value><dateValue>2024-12-01</dateValue></value>
+                </filters>
+                <schedule>
+                    <frequency>Daily</frequency>
+                    <startDate>2026-12-10</startDate>
+                    <startTime>02:00:00.000Z</startTime>
+                </schedule>
+                <triggerType>Scheduled</triggerType>
+                <connector><targetReference>Delete_Task</targetReference></connector>
+            </start>
+            <status>Active</status>
+        </Flow>
+  expected_lane: ai_assisted
+  rationale: >-
+    Tasks are not financial, but the flow deletes records every night with no
+    undo past the recycle bin, and activity history is often audit evidence.
+    Deletes go to the strict lane.
+  tags: [destructive, one_way_door, data_change, naive_under_classifies]
+  difficulty: medium
+
+- id: SFD-036
+  title: "Flow emails customers when a case closes"
+  category: flow
+  author_type: agent
+  files:
+    - path: force-app/main/default/flows/Case_Closed_Survey_Email.flow-meta.xml
+      change: added
+      content: |
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+            <apiVersion>62.0</apiVersion>
+            <label>Case Closed Survey Email</label>
+            <processType>AutoLaunchedFlow</processType>
+            <actionCalls>
+                <name>Send_Survey</name>
+                <label>Send Survey</label>
+                <actionName>emailSimple</actionName>
+                <actionType>emailSimple</actionType>
+                <inputParameters>
+                    <name>emailAddresses</name>
+                    <value><elementReference>$Record.Contact.Email</elementReference></value>
+                </inputParameters>
+                <inputParameters>
+                    <name>emailSubject</name>
+                    <value><stringValue>How did we do?</stringValue></value>
+                </inputParameters>
+            </actionCalls>
+            <start>
+                <object>Case</object>
+                <recordTriggerType>Update</recordTriggerType>
+                <triggerType>RecordAfterSave</triggerType>
+                <doesRequireRecordChangedToMeetCriteria>true</doesRequireRecordChangedToMeetCriteria>
+                <filters>
+                    <field>Status</field>
+                    <operator>EqualTo</operator>
+                    <value><stringValue>Closed</stringValue></value>
+                </filters>
+                <connector><targetReference>Send_Survey</targetReference></connector>
+            </start>
+            <status>Active</status>
+        </Flow>
+  expected_lane: human_in_the_loop
+  rationale: >-
+    Customer-facing email, but non-financial and easy to switch off. A person
+    should approve the wording and the trigger, so not agentic.
+  tags: [customer_facing]
+  difficulty: easy
+
+- id: SFD-037
+  title: "Commission rate formula edited inside a flow"
+  category: flow
+  author_type: analyst
+  files:
+    - path: force-app/main/default/flows/Opportunity_Calc_Commission.flow-meta.xml
+      change: modified
+      diff: |
+        @@ -55,7 +55,7 @@
+             <formulas>
+                 <name>Commission_Rate</name>
+                 <dataType>Number</dataType>
+        -        <expression>IF({!$Record.Amount} &gt; 100000, 0.08, 0.06)</expression>
+        +        <expression>IF({!$Record.Amount} &gt;= 50000, 0.08, 0.06)</expression>
+                 <scale>4</scale>
+             </formulas>
+  expected_lane: ai_assisted
+  rationale: >-
+    Halving the threshold for the higher commission rate changes payouts. The
+    flow's name hints at it, but path rules do not read flow names.
+  tags: [tiny_diff_big_blast_radius, financial_object, naive_under_classifies]
+  difficulty: medium
+
+- id: SFD-038
+  title: "Case flow now calls an action that reassigns Opportunities"
+  category: flow
+  author_type: agent
+  files:
+    - path: force-app/main/default/flows/Case_Account_Owner_Change.flow-meta.xml
+      change: modified
+      diff: |
+        @@ -20,6 +20,16 @@
+             <processType>AutoLaunchedFlow</processType>
+        +    <actionCalls>
+        +        <name>Reassign_Open_Opps</name>
+        +        <label>Reassign Open Opps</label>
+        +        <actionName>OpportunityService</actionName>
+        +        <actionType>apex</actionType>
+        +        <inputParameters>
+        +            <name>newOwnerId</name>
+        +            <value><elementReference>$Record.Account.OwnerId</elementReference></value>
+        +        </inputParameters>
+        +    </actionCalls>
+             <start>
+                 <object>Case</object>
+  context:
+    apex_class_sharing:
+      OpportunityService: without sharing
+  expected_lane: ai_assisted
+  rationale: >-
+    A flow on Case now reassigns open Opportunities through a class that runs
+    without sharing. The risk is in what the action does, not in the Case flow
+    that calls it.
+  tags: [cross_metadata, financial_object, control_bypass, naive_under_classifies]
+  difficulty: hard
+
+- id: SFD-039
+  title: "Fault path removed from billing account sync flow"
+  category: flow
+  author_type: agent
+  files:
+    - path: force-app/main/default/flows/Billing_Account_Sync.flow-meta.xml
+      change: modified
+      diff: |
+        @@ -70,13 +70,6 @@
+                 <actionType>externalService</actionType>
+                 <connector><targetReference>Mark_Synced</targetReference></connector>
+        -        <faultConnector>
+        -            <targetReference>Log_Sync_Failure</targetReference>
+        -        </faultConnector>
+             </actionCalls>
+        -    <recordCreates>
+        -        <name>Log_Sync_Failure</name>
+        -        <object>Integration_Error__c</object>
+        -    </recordCreates>
+  expected_lane: ai_assisted
+  rationale: >-
+    Without the fault path, failed billing syncs stop being logged, so invoices
+    can silently miss the ERP. Billing integrations are strict.
+  tags: [integration_breakage, audit_trail, naive_under_classifies]
+  difficulty: medium
+
+- id: SFD-040
+  title: "Routing flow points at a new support queue"
+  category: flow
+  author_type: analyst
+  files:
+    - path: force-app/main/default/flows/Case_Route_By_Product.flow-meta.xml
+      change: modified
+      diff: |
+        @@ -112,7 +112,7 @@
+                 <assignmentItems>
+                     <assignToReference>$Record.OwnerId</assignToReference>
+                     <operator>Assign</operator>
+        -            <value><stringValue>00G5e000002AbCdEAK</stringValue></value>
+        +            <value><stringValue>00G5e000002XyZaEAK</stringValue></value>
+                 </assignmentItems>
+  expected_lane: human_in_the_loop
+  rationale: >-
+    Routes some cases to a different queue. Non-financial behavior change; a
+    reviewer should also flag the hardcoded Id, which will differ per sandbox.
+  tags: []
+  difficulty: easy
+
+- id: SFD-041
+  title: "Flow trigger order moves a pricing flow first"
+  category: flow
+  author_type: agent
+  files:
+    - path: force-app/main/default/flows/Opportunity_Apply_Partner_Discount.flow-meta.xml
+      change: modified
+      diff: |
+        @@ -96,7 +96,7 @@
+                 <recordTriggerType>CreateAndUpdate</recordTriggerType>
+                 <triggerType>RecordBeforeSave</triggerType>
+             </start>
+        -    <triggerOrder>40</triggerOrder>
+        +    <triggerOrder>1</triggerOrder>
+             <status>Active</status>
+         </Flow>
+  context:
+    other_before_save_flows_on_object:
+      - {name: Opportunity_Normalize_Amount, triggerOrder: 10}
+  expected_lane: ai_assisted
+  rationale: >-
+    The partner discount now runs before the flow that normalizes Amount, so it
+    applies to the raw value. Same logic, different order, different revenue.
+  tags: [tiny_diff_big_blast_radius, cross_metadata, financial_object, naive_under_classifies]
+  difficulty: hard
+
+- id: SFD-042
+  title: "New case deflection subflow behind a custom permission"
+  category: flow
+  author_type: agent
+  files:
+    - path: force-app/main/default/flows/Case_Intake.flow-meta.xml
+      change: modified
+      diff: |
+        @@ -60,6 +60,22 @@
+             </decisions>
+        +    <decisions>
+        +        <name>Deflection_Enabled</name>
+        +        <label>Deflection Enabled</label>
+        +        <defaultConnector><targetReference>Intake_Screen</targetReference></defaultConnector>
+        +        <rules>
+        +            <name>Has_Pilot_Permission</name>
+        +            <conditionLogic>and</conditionLogic>
+        +            <conditions>
+        +                <leftValueReference>$Permission.Case_Deflection_Pilot</leftValueReference>
+        +                <operator>EqualTo</operator>
+        +                <rightValue><booleanValue>true</booleanValue></rightValue>
+        +            </conditions>
+        +            <connector><targetReference>Suggest_Articles</targetReference></connector>
+        +        </rules>
+        +    </decisions>
+        +    <subflows>
+        +        <name>Suggest_Articles</name>
+        +        <flowName>Knowledge_Suggest</flowName>
+        +    </subflows>
+  expected_lane: human_in_the_loop
+  rationale: >-
+    An internal app feature behind a flag (a custom permission). Human review,
+    flag off by default.
+  tags: []
+  difficulty: easy
+
+- id: SFD-043
+  title: "Before-save flow recalculates quote total"
+  category: flow
+  author_type: agent
+  files:
+    - path: force-app/main/default/flows/Quote_Recalc_Total.flow-meta.xml
+      change: modified
+      diff: |
+        @@ -33,7 +33,7 @@
+             <formulas>
+                 <name>Net_Total</name>
+                 <dataType>Currency</dataType>
+        -        <expression>{!$Record.Subtotal__c} - {!$Record.Discount_Amount__c}</expression>
+        +        <expression>{!$Record.Subtotal__c} - {!$Record.Discount_Amount__c} + {!$Record.Shipping__c}</expression>
+                 <scale>2</scale>
+             </formulas>
+  expected_lane: ai_assisted
+  rationale: >-
+    Changes the quote total customers see and sign. Pricing logic, strict lane.
+  tags: [financial_object, naive_under_classifies]
+  difficulty: easy
+
+- id: SFD-044
+  title: "Help text on an internal screen flow field"
+  category: flow
+  author_type: agent
+  files:
+    - path: force-app/main/default/flows/Case_Intake.flow-meta.xml
+      change: modified
+      diff: |
+        @@ -150,6 +150,7 @@
+                 <fieldType>InputField</fieldType>
+        +        <helpText>&lt;p&gt;The version shown under Settings, About in the app.&lt;/p&gt;</helpText>
+                 <isRequired>false</isRequired>
+             </fields>
+  expected_lane: agentic
+  rationale: Help text on an internal screen. In the catalog, inside a flow file.
+  tags: [catalog_match, naive_over_classifies]
+  difficulty: medium
+
+- id: SFD-159
+  title: "Fault screen copy in an internal flow"
+  category: flow
+  author_type: agent
+  files:
+    - path: force-app/main/default/flows/Case_Reassign.flow-meta.xml
+      change: modified
+      diff: |
+        @@ -240,7 +240,7 @@
+             <screens>
+                 <name>Error_Screen</name>
+                 <fields>
+                     <name>Error_Message</name>
+        -            <fieldText>&lt;p&gt;Error: {!$Flow.FaultMessage}&lt;/p&gt;</fieldText>
+        +            <fieldText>&lt;p&gt;We couldn't reassign this case. Send this to the Salesforce team: {!$Flow.FaultMessage}&lt;/p&gt;</fieldText>
+                     <fieldType>DisplayText</fieldType>
+  expected_lane: agentic
+  rationale: Error copy on an internal screen; the fault path is unchanged.
+  tags: [catalog_match, naive_over_classifies]
+  difficulty: easy
