@@ -73,7 +73,29 @@ OBJECT_CHILDREN = {
 
 PIPELINE_FILES = {".forceignore", "CODEOWNERS", "sfdx-project.json", "package.xml", ".gitattributes"}
 
-_TEST_MARK = re.compile(r"@isTest|testMethod", re.I)
+# The pipeline's own controls. A change here can change what every other change is allowed to do,
+# so it is classified as PipelineConfig (strictest lane). Paths are from the repo root.
+CONTROL_PREFIXES = (
+    ".github/",
+    "release-pipeline/policy/",
+    "release-pipeline/classifier/",
+    "release-pipeline/evals/",
+    "release-pipeline/apps/salesforce-org/scripts/",
+)
+
+# A test class is one whose declaration carries @isTest. Salesforce forbids non-test code from
+# calling an @isTest class, so that annotation is a real guarantee; a name or a comment is not.
+_TEST_CLASS_DECL = re.compile(
+    r"@isTest\b(\s*\([^)]*\))?\s+((public|private|global|virtual|abstract|with|without|inherited|sharing)\s+)*class\s+\w+",
+    re.I)
+# Weaker signals: used only to make a change stricter (escalators), never to reach the agentic lane.
+_TEST_HINT = re.compile(r"@isTest|\btestMethod\b", re.I)
+_COMMENT_OR_STRING = re.compile(r"//[^\n]*|/\*.*?\*/|'(?:[^'\\\n]|\\.)*'", re.S)
+
+
+def _code_only(lines: list[str]) -> str:
+    """Apex source with comments and string literals blanked out."""
+    return _COMMENT_OR_STRING.sub(" ", "\n".join(lines))
 _FLOW_OBJECT = re.compile(r"<object>\s*([\w]+)\s*</object>")
 
 
@@ -83,6 +105,7 @@ class Component:
     object: str | None
     name: str
     is_test: bool = False
+    looks_like_test: bool = False  # weaker signal; may only raise a lane
     also_touches: list[str] = field(default_factory=list)  # other objects a flow writes
 
     @property
@@ -99,12 +122,15 @@ def component_for(fc: FileChange) -> Component:
     parts = fc.path.replace("\\", "/").split("/")
     base = parts[-1]
 
+    if fc.unparsed:
+        return Component("Unparsed", None, fc.path)
+
     if re.match(r"destructiveChanges(Pre|Post)?\.xml$", base):
         return Component("DestructiveChanges", None, base)
 
     # the pipeline's own controls: policy, owners, CI, what gets deployed at all
-    if (base in PIPELINE_FILES or fc.path.startswith(".github/")
-            or fc.path.startswith("release-pipeline/policy/")):
+    paths = [fc.path] + ([fc.renamed_from] if fc.renamed_from else [])
+    if any(p.split("/")[-1] in PIPELINE_FILES or p.startswith(CONTROL_PREFIXES) for p in paths):
         return Component("PipelineConfig", None, base)
 
     # anonymous Apex scripts run straight against an org
@@ -136,13 +162,15 @@ def component_for(fc: FileChange) -> Component:
                 if not found:  # convention: flows are named <Object>_<Purpose>
                     found = [name.split("_")[0]]
                 obj = found[0]
-                return Component(mtype, obj, name, False, found[1:])
+                return Component(mtype, obj, name, also_touches=found[1:])
             elif mtype == "ApexTrigger":
                 m = re.search(r"trigger\s+\w+\s+on\s+(\w+)", "\n".join(fc.changed_lines), re.I)
                 obj = m.group(1) if m else None
-            is_test = mtype == "ApexClass" and (
-                bool(_TEST_MARK.search("\n".join(fc.changed_lines))) or name.lower().endswith("test")
-            )
-            return Component(mtype, obj, name, is_test)
+            # only the post-change text counts: removing @isTest must not keep the class a test
+            is_test = mtype == "ApexClass" and bool(_TEST_CLASS_DECL.search(_code_only(fc.added)))
+            looks_like_test = mtype == "ApexClass" and (
+                is_test or bool(_TEST_HINT.search(_code_only(fc.changed_lines)))
+                or name.lower().endswith("test"))
+            return Component(mtype, obj, name, is_test, looks_like_test)
 
     return Component("Unknown", None, base)
