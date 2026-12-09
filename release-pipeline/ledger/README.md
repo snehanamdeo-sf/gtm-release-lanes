@@ -54,8 +54,8 @@ Before-values come from the last snapshot plus every event replayed since, becau
 
 ## Honest limits
 
-- **Attribution is inference.** It's only as good as each release's `writes` list. Here that list is hand-written in `deploys.json`. A later phase derives it from flow and Apex metadata.
-- **CDC doesn't say which automation fired.** Real CDC events show the user whose edit triggered a flow, not the flow. `origin` is a simplification.
+- **Attribution is inference.** It's only as good as each release's `writes` list. In `mock_data/` it is hand-written; for live deploys it is parsed from Apex. Flows aren't parsed yet.
+- **CDC doesn't say which automation fired.** Real CDC events show the user whose edit triggered a flow, not the flow. Live, `origin` comes from the ride-along rule in `cdc.py`; in the mock it is given.
 - **Fingerprints aren't causal.** They show totals moving around a deploy. Other changes in the window, like the integration updating O1's amount, move them too.
 - **Snapshots are daily,** so formula changes are found to the day, not the minute.
 - **The fix plan writes nothing.** A data fix is a change too and goes through the pipeline like any other.
@@ -71,8 +71,21 @@ Before-values come from the last snapshot plus every event replayed since, becau
 
 Lane ids match `release-pipeline/policy/lanes.yaml`: `agentic`, `human_in_the_loop`, `ai_assisted`.
 
+## Against a real org
+
+| Module | Does |
+|---|---|
+| `record_deploy.py` | After `scripts/deploy.sh`, appends the release to `live_data/deploys.json`. `writes` comes from the Apex (`writeset.py`) |
+| `subscribe.py` | Pub/Sub API → `record_changes.jsonl`. `--replay` runs the same code on recorded events |
+| `cdc.py` | Bitmap decoding, value normalizing, and the origin rule. Pure functions |
+| `snapshot.py` | SOQL → `snapshots.csv`, for before-values and silent changes |
+
+The whole loop, offline and live: [`demo/bad-release/`](../demo/bad-release/).
+`pip install -e '.[live]'` adds gRPC and Avro; nothing else needs them.
+
 ## Next
 
-1. Derive `writes` from flow and Apex metadata instead of hand-writing it.
-2. Swap mock files for a Salesforce dev org: CDC subscriber plus a nightly snapshot job.
-3. Move from SQLite to a warehouse table (DuckDB locally, Snowflake or BigQuery in production).
+1. Derive `writes` from Flow metadata too (Apex is done, by pattern match).
+2. Run the live demo once and fix what the real QuoteChangeEvent schema breaks.
+3. Schedule `snapshot.py` nightly.
+4. Move from SQLite to a warehouse table (DuckDB locally, Snowflake or BigQuery in production).

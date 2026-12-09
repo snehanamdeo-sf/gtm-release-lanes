@@ -5,6 +5,10 @@ description = "Which records did a Salesforce release change, and what were they
 requires-python = ">=3.10"
 dependencies = []
 
+[project.optional-dependencies]
+# Only for talking to a real org: Pub/Sub API is gRPC with Avro payloads.
+live = ["grpcio>=1.60", "grpcio-tools>=1.60", "fastavro>=1.9", "certifi"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]

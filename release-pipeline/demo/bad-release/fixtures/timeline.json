@@ -1,0 +1,19 @@
+{
+  "times": {
+    "snap_before": "2026-12-07T10:00:00Z",
+    "release_500": "2026-12-07T09:00:00Z",
+    "release_501": "2026-12-07T10:05:00Z",
+    "release_502": "2026-12-07T11:00:00Z",
+    "snap_after": "2026-12-07T12:00:00Z"
+  },
+  "quotes": {
+    "0Q0Dn0000000Q1DemA": "Q1",
+    "0Q0Dn0000000Q2DemA": "Q2",
+    "0Q0Dn0000000Q3DemA": "Q3",
+    "0Q0Dn0000000Q4DemA": "Q4"
+  },
+  "users": {
+    "005Dn000000RepAnaA": "ana",
+    "005Dn000000RepRajA": "raj"
+  }
+}

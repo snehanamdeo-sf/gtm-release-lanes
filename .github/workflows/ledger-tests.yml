@@ -1,10 +1,11 @@
 name: ledger tests
 on:
   pull_request:
-    paths: ["release-pipeline/ledger/**", ".github/workflows/ledger-tests.yml"]
+    paths: ["release-pipeline/ledger/**", "release-pipeline/demo/**", "release-pipeline/force-app/**",
+            ".github/workflows/ledger-tests.yml"]
   push:
     branches: [main]
-    paths: ["release-pipeline/ledger/**"]
+    paths: ["release-pipeline/ledger/**", "release-pipeline/demo/**", "release-pipeline/force-app/**"]
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -19,3 +20,4 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
       - run: python -m release_ledger report 418
+      - run: bash ../demo/bad-release/run_offline.sh
