@@ -48,8 +48,8 @@ def _matches(m: Match, fc: FileChange, comp: Component, tier: str) -> bool:
     return True
 
 
-def classify_file(fc: FileChange, policy: Policy) -> FileResult:
-    comp = component_for(fc)
+def classify_file(fc: FileChange, policy: Policy, comp: Component | None = None) -> FileResult:
+    comp = comp or component_for(fc)
     tier = policy.tier_of_all(comp.objects)
     base: ChangeType | None = next(
         (ct for ct in policy.change_types if _matches(ct.match, fc, comp, tier)), None)
@@ -69,7 +69,13 @@ def _count_asserts(lines: list[str]) -> int:
 
 
 def apply_rules(files: list[FileChange], policy: Policy) -> RulesResult:
-    results = [classify_file(fc, policy) for fc in files]
+    comps = [component_for(fc) for fc in files]
+    # X.cls-meta.xml has no code of its own: it is a test only if X.cls in the same change is one
+    test_classes = {fc.path for fc, c in zip(files, comps) if c.is_test and fc.path.endswith(".cls")}
+    for fc, c in zip(files, comps):
+        if fc.path.endswith(".cls-meta.xml") and fc.path[: -len("-meta.xml")] in test_classes:
+            c.is_test = c.looks_like_test = True
+    results = [classify_file(fc, policy, c) for fc, c in zip(files, comps)]
     if not results:
         return RulesResult(policy.unmatched_lane, [], ["empty diff; default lane"])
 
@@ -78,8 +84,10 @@ def apply_rules(files: list[FileChange], policy: Policy) -> RulesResult:
         lane = policy.stricter(lane, r.lane)  # the riskiest file sets the lane
 
     escalations: list[str] = []
-    tests = [(fc, r) for fc, r in zip(files, results) if r.component.is_test]
-    logic = [r for r in results if r.component.type in ("ApexClass", "ApexTrigger") and not r.component.is_test]
+    # escalators may only raise, so they use the loose test signal
+    tests = [(fc, r) for fc, r in zip(files, results) if r.component.looks_like_test]
+    logic = [r for r in results
+             if r.component.type in ("ApexClass", "ApexTrigger") and not r.component.looks_like_test]
 
     for esc in policy.escalators:
         fired = False
