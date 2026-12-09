@@ -1,10 +1,11 @@
-name: release-pipeline classifier
+name: classifier + evals
 on:
   pull_request:
-    paths: ["release-pipeline/policy/**", "release-pipeline/classifier/**", "release-pipeline/evals/**", "release-pipeline/tests/**"]
+    paths: ["release-pipeline/policy/**", "release-pipeline/classifier/**", "release-pipeline/evals/**",
+            ".github/workflows/release-pipeline-classifier.yml"]
   push:
     branches: [main]
-    paths: ["release-pipeline/policy/**", "release-pipeline/classifier/**", "release-pipeline/evals/**", "release-pipeline/tests/**"]
+    paths: ["release-pipeline/policy/**", "release-pipeline/classifier/**", "release-pipeline/evals/**"]
 jobs:
   test-and-eval:
     runs-on: ubuntu-latest
@@ -13,6 +14,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install -e '.[dev]'
-      - run: pytest -q
-      - run: python -m evals --max-under 0.10
+      - run: pip install -e './classifier[dev]' -e './evals[dev]'
+      - name: classifier tests
+        run: pytest -q
+        working-directory: release-pipeline/classifier
+      - name: evals tests
+        run: pytest -q
+        working-directory: release-pipeline/evals
+      - name: eval gate (under-classification rate must stay at or below 10%)
+        run: python -m evals --max-under 0.10

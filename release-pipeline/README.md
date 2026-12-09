@@ -54,8 +54,8 @@ flowchart LR
 
 ```bash
 cd release-pipeline
-pip install -e '.[dev]'            # add ,llm for the Claude reviewer
-pytest -q                          # 22 tests
+pip install -e './classifier[dev]' -e './evals[dev]'   # classifier[llm] adds the Claude reviewer
+(cd classifier && pytest -q); (cd evals && pytest -q)   # 19 + 3 tests
 python -m evals                    # seed set (+ evals/dataset/dataset.jsonl when present)
 python -m evals --split holdout    # the number to quote; --split dev for tuning
 python -m evals --max-under 0.10   # CI gate: fail if too many risky changes slip down

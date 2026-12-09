@@ -41,7 +41,7 @@ git -C "$WORK" diff > "$WORK/501.diff"
 if (cd "$RP" && python3 -c "import classifier, yaml, pydantic" 2>/dev/null); then
   (cd "$RP" && python3 -m classifier "$WORK/501.diff") || true
 else
-  echo "  (classifier deps missing: pip install -e release-pipeline to see its lane)"
+  echo "  (classifier deps missing: pip install -e ./classifier to see its lane)"
 fi
 python3 -m release_ledger.record_deploy --data "$DATA" --release 501 --sha bad --lane ai_assisted \
   --summary "Tighten discounting: cap every quote at 10%" --source "$WORK/force-app" --deployed-at "$(t release_501)"

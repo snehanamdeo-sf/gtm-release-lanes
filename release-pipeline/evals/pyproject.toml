@@ -1,0 +1,21 @@
+[project]
+name = "release-evals"
+version = "0.1.0"
+description = "Scores the release classifier against labeled cases; CI gate on the under-classification rate"
+requires-python = ">=3.11"
+dependencies = ["release-classifier", "pydantic>=2.6", "pyyaml>=6"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+# Install next to the classifier: pip install -e ./classifier -e ./evals
+[tool.setuptools]
+packages = ["evals"]
+package-dir = {"evals" = "."}
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

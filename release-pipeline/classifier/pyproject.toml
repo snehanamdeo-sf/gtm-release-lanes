@@ -1,0 +1,23 @@
+[project]
+name = "release-classifier"
+version = "0.1.0"
+description = "Assigns a Salesforce change to a release lane using policy/*.yaml rules, plus an optional Claude reviewer"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.6", "pyyaml>=6"]
+
+[project.optional-dependencies]
+llm = ["anthropic>=2.17"]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+# The package is this folder itself, so `python -m classifier` also works from release-pipeline/
+# without installing. It reads its rules from ../policy/.
+[tool.setuptools]
+packages = ["classifier"]
+package-dir = {"classifier" = "."}
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -48,7 +48,7 @@ cat "$DATA/subscriber.log"
 step "Release $BAD: the bad policy (cap every quote at 10%, approval ignored)"
 cp "$HERE"/bad/*.cls "$CLASSES/"
 git diff -- "$CLASSES" > "/tmp/release-$BAD.diff"
-(python3 -m classifier "/tmp/release-$BAD.diff" 2>/dev/null) || echo "  (pip install -e . to see the classifier's lane)"
+(python3 -m classifier "/tmp/release-$BAD.diff" 2>/dev/null) || echo "  (pip install -e ./classifier to see the classifier's lane)"
 scripts/deploy.sh "$BAD" ai_assisted "Tighten discounting: cap every quote at 10%"
 git checkout -q -- "$CLASSES"
 
