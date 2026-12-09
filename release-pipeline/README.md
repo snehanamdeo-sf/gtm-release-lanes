@@ -5,7 +5,7 @@ it touches and how hard it is to undo. Design doc: *Agent-Ready Release Pipeline
 
 ## Units
 
-Each folder is one unit: its own README (for people), AGENTS.md (for coding agents), tests and CI job.
+Each folder is one unit: its own README (for people), AGENTS.md (for coding agents) and tests. policy, classifier and evals share one CI job, since a policy change has to pass the eval gate.
 
 | Unit | One line | Status |
 |---|---|---|

@@ -4,7 +4,7 @@ Read this file, then the AGENTS.md in the unit you are changing. Humans: start a
 
 ## Layout
 
-Each folder under `release-pipeline/` is one unit with its own README.md, AGENTS.md, tests and CI workflow.
+Each folder under `release-pipeline/` is one unit with its own README.md, AGENTS.md and tests. CI: policy, classifier and evals share one workflow (`release-pipeline-classifier.yml`); ledger and apps/salesforce-org have their own.
 
 | Unit | AGENTS.md |
 |---|---|
