@@ -26,11 +26,11 @@ flowchart LR
 cd release-pipeline
 pip install -e './classifier' -e './evals[dev]'
 python -m evals                     # all cases
-python -m evals --split holdout     # the honest number
+python -m evals --split holdout     # the honest number (rate only; misses stay hidden)
 python -m evals --split dev         # the only split you may tune rules on
 python -m evals --max-under 0.10    # the CI gate
 python -m evals --json out.json     # summary as JSON
-(cd evals && pytest -q)             # 3 tests
+(cd evals && pytest -q)             # 4 tests
 ```
 
 Under-classification is the safety metric: a risky change skips its gates. Over-classification only costs reviewer time, so it is reported, not gated.
