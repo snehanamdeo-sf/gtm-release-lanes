@@ -11,6 +11,7 @@ Here they come from files in mock_data/ so nothing needs a Salesforce org.
 import csv
 import json
 import sqlite3
+import sys
 from pathlib import Path
 
 DEFAULT_DATA = Path(__file__).resolve().parent.parent / "mock_data"
@@ -41,6 +42,29 @@ CREATE INDEX snap_key ON snapshots(object, record_id, field, taken_at);
 """
 
 
+def dedupe_events(events):
+    """Drop re-delivered change events.
+
+    The subscriber saves its replay id after writing rows, so a crash in between replays
+    events on restart. event_id is deterministic, so a replay is an exact duplicate line.
+    The same event_id with different content is not a replay: it means the file is wrong,
+    so it fails loudly instead of picking one.
+    """
+    seen: dict[str, dict] = {}
+    dropped = 0
+    for e in events:
+        prev = seen.get(e["event_id"])
+        if prev is None:
+            seen[e["event_id"]] = e
+        elif prev == e:
+            dropped += 1
+        else:
+            raise ValueError(f"event_id {e['event_id']} appears twice with different content")
+    if dropped:
+        print(f"ledger: skipped {dropped} re-delivered change event(s)", file=sys.stderr)
+    return list(seen.values())
+
+
 def load(data_dir=DEFAULT_DATA, db_path=":memory:"):
     data_dir = Path(data_dir)
     conn = sqlite3.connect(db_path)
@@ -62,7 +86,7 @@ def load(data_dir=DEFAULT_DATA, db_path=":memory:"):
         )
 
     with open(data_dir / "record_changes.jsonl") as f:
-        events = [json.loads(line) for line in f if line.strip()]
+        events = dedupe_events(json.loads(line) for line in f if line.strip())
     conn.executemany(
         "INSERT INTO record_changes VALUES (:event_id,:object,:record_id,:field,"
         ":new_value,:changed_at,:origin,:changed_by)",

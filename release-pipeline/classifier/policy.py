@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import fnmatch
+import os
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -11,7 +12,19 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+# The policy is its own unit (release-pipeline/policy/), shared with evals, so it is not packaged.
+# A source checkout finds it next to this package; any other install must say where it is.
+POLICY_ENV = "RELEASE_PIPELINE_POLICY_DIR"
 POLICY_DIR = Path(__file__).resolve().parent.parent / "policy"
+
+
+def resolve_policy_dir() -> Path:
+    d = Path(os.environ[POLICY_ENV]) if os.environ.get(POLICY_ENV) else POLICY_DIR
+    if not (d / "lanes.yaml").is_file():
+        raise FileNotFoundError(
+            f"no policy at {d}. Install with `pip install -e ./classifier` from release-pipeline/, "
+            f"or set {POLICY_ENV} (or pass --policy-dir) to the release-pipeline/policy folder.")
+    return d
 
 Change = Literal["added", "modified", "deleted"]
 
@@ -108,8 +121,8 @@ class Policy(BaseModel):
         return "standard"
 
 
-def load_policy(policy_dir: Path | str = POLICY_DIR) -> Policy:
-    d = Path(policy_dir)
+def load_policy(policy_dir: Path | str | None = None) -> Policy:
+    d = Path(policy_dir) if policy_dir is not None else resolve_policy_dir()
     lanes = yaml.safe_load((d / "lanes.yaml").read_text())
     catalog = yaml.safe_load((d / "change_catalog.yaml").read_text())
     objects = yaml.safe_load((d / "objects.yaml").read_text())

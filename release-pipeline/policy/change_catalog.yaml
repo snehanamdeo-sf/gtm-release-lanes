@@ -90,6 +90,11 @@ change_types:
 # Guards are tripwires. EVERY matching guard applies, on top of the change type above,
 # and the strictest lane wins. Guards can only make a file stricter.
 guards:
+  - id: unparsed_diff
+    lane: ai_assisted
+    why: Part of the diff could not be read, so nothing is known about what it changes. Fail closed.
+    match: {types: [Unparsed]}
+
   - id: financial_object_logic
     lane: ai_assisted
     why: Fields, rules and automation on quote-to-cash objects.
@@ -121,7 +126,7 @@ guards:
 
   - id: pipeline_self_change
     lane: ai_assisted
-    why: Policy, owners, CI and deploy scope are the controls themselves. They need an approver from outside the team.
+    why: Policy, owners, CI, deploy scope, the classifier, its evals and the deploy scripts are the controls themselves. They need an approver from outside the team.
     match: {types: [PipelineConfig]}
 
   - id: dynamic_soql
