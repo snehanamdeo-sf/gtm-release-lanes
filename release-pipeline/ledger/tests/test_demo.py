@@ -7,7 +7,7 @@ RP = Path(__file__).resolve().parents[2]
 # ---- the whole demo ---------------------------------------------------------------
 
 def test_offline_demo_lists_exactly_the_records_the_bad_release_changed():
-    out = subprocess.run(["bash", str(RP / "demo/bad-release/run_offline.sh")],
+    out = subprocess.run(["bash", str(RP / "demos/bad-release/run_offline.sh")],
                          check=True, capture_output=True, text=True).stdout
     report = out.split("what did release 501 change?")[1]
     changed = report.split("Records this release changed")[1].split("Fix plan")[0]

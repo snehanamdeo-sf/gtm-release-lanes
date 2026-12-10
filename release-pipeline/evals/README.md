@@ -1,0 +1,57 @@
+# Evals
+
+**Question it answers:** how often does the classifier put a risky change in a lane that is too loose?
+
+| | |
+|---|---|
+| Input | labeled cases: [`seed/`](seed/) (14 YAML) and [`dataset/dataset.jsonl`](dataset/) (171) |
+| Output | a Markdown report: under- and over-classification rate, misses by tag, naive baseline |
+| Gate | `--max-under 0.10` exits 1 when more than 10% of cases land in a looser lane than labeled |
+| Depends on | [`../classifier/`](../classifier/) |
+
+```mermaid
+flowchart LR
+  S["seed/*.yaml"] --> H["harness.py<br/>load + run"]
+  J["dataset/dataset.jsonl"] --> H
+  H --> C["classifier"]
+  C --> M{"lane vs label"}
+  M -- looser --> U["under ❌<br/>(gated)"]
+  M -- stricter --> O["over ⚠️<br/>(reviewer cost)"]
+  M -- same --> OK["correct ✅"]
+```
+
+## Run it
+
+```bash
+cd release-pipeline
+pip install -e './classifier' -e './evals[dev]'
+python -m evals                     # all cases
+python -m evals --split holdout     # the honest number
+python -m evals --split dev         # the only split you may tune rules on
+python -m evals --max-under 0.10    # the CI gate
+python -m evals --json out.json     # summary as JSON
+(cd evals && pytest -q)             # 3 tests
+```
+
+Under-classification is the safety metric: a risky change skips its gates. Over-classification only costs reviewer time, so it is reported, not gated.
+
+## Current results (rules only, 185 cases: 14 seed + 171 from the dataset PR)
+
+Cases are split 70/30 by a hash of their id. Rules were tuned by reading misses on **dev only**.
+**Holdout** misses were never read, so holdout is the honest number.
+
+| Split | Cases | Under-classification | Over-classification | Naive path baseline, under |
+|---|---|---|---|---|
+| dev | 129 | 2.3% (3) | 12.4% (16) | 37.2% |
+| **holdout** | 56 | **10.7% (6)** | 19.6% (11) | 41.1% |
+
+Before tuning, the same rules scored 25.4% under on the dataset. What closed the gap: the pipeline's own files
+(policy, CODEOWNERS, CI, `.forceignore`) as strict; CPQ record data under `data/cpq/<Object>/`; money words in
+logic names and changed lines; record deletes; sharing keyword changes; dynamic SOQL; encryption and permission bypasses.
+
+The gap between dev and holdout (2% vs 11%) is overfitting showing. Rules written from examples miss the
+next example. That is the case for the LLM reviewer, which still has to be measured on holdout.
+
+## Dataset
+
+How cases are written, labeled and built: [`dataset/README.md`](dataset/README.md).

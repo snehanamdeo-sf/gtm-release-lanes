@@ -6,12 +6,13 @@
 #
 # The first deploy also: assigns the Salesify_Demo permission set, seeds demo data.
 set -euo pipefail
-cd "$(dirname "$0")/.."                       # release-pipeline/
+cd "$(dirname "$0")/.."                       # apps/salesforce-org/ (the SFDX project)
+RP="$(cd ../.. && pwd)"                        # release-pipeline/
 ORG="${ORG:-salesify}"
 RELEASE="${1:?usage: deploy.sh <release_id> [lane] [summary]}"
 LANE="${2:-human_in_the_loop}"
 SUMMARY="${3:-}"
-LEDGER_DATA="${LEDGER_DATA:-ledger/live_data}"
+LEDGER_DATA="${LEDGER_DATA:-$RP/ledger/live_data}"
 
 # 1. Quotes must be on before Quote fields can deploy, so settings go first.
 sf project deploy start --target-org "$ORG" --source-dir force-app/main/default/settings --wait 10
@@ -22,7 +23,7 @@ sf project deploy start --target-org "$ORG" --source-dir force-app \
 
 # 3. Record the release: what shipped, and which fields its code can write.
 SHA="$(git rev-parse --short HEAD)$(git diff --quiet HEAD -- force-app || echo '+dirty')"
-PYTHONPATH=ledger python3 -m release_ledger.record_deploy --data "$LEDGER_DATA" \
+PYTHONPATH="$RP/ledger" python3 -m release_ledger.record_deploy --data "$LEDGER_DATA" \
   --release "$RELEASE" --sha "$SHA" --lane "$LANE" --summary "$SUMMARY" --source force-app
 
 if [[ ! -f "$LEDGER_DATA/.seeded" ]]; then

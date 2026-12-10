@@ -8,7 +8,7 @@ from release_ledger import cdc
 from release_ledger.subscribe import replay
 
 RP = Path(__file__).resolve().parents[2]
-FIX = RP / "demo/bad-release/fixtures"
+FIX = RP / "demos/bad-release/fixtures"
 SCHEMA = json.loads((FIX / "schema.json").read_text())
 FIELDS = cdc.schema_fields(SCHEMA)
 

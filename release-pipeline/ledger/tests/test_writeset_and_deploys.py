@@ -5,7 +5,7 @@ from release_ledger.record_deploy import record
 from release_ledger.store import load
 from release_ledger.writeset import apex_writes, source_writes
 
-FORCE_APP = Path(__file__).resolve().parents[2] / "force-app"
+FORCE_APP = Path(__file__).resolve().parents[2] / "apps" / "salesforce-org" / "force-app"
 
 
 def test_reads_the_real_discount_policy():

@@ -1,6 +1,6 @@
 """Build the offline fixture: what the live demo would record, with fixed times and ids.
 
-    python demo/bad-release/fixtures/build.py      (writes the files next to this script)
+    python demos/bad-release/fixtures/build.py      (writes the files next to this script)
 
 The schema is a trimmed QuoteChangeEvent: the real one from GetSchema lists
 every Quote field, in the same shape. Events are what fastavro hands the

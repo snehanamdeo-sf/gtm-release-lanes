@@ -1,7 +1,7 @@
 """Append a release to the ledger's deploys.json after a successful deploy.
 
     python -m release_ledger.record_deploy --data live_data --release 501 \
-        --sha abc123 --lane ai_assisted --summary "..." --source ../force-app
+        --sha abc123 --lane ai_assisted --summary "..." --source ../apps/salesforce-org/force-app
 
 Components are the source files whose content changed since the last recorded
 release (all of them for the first one). Writes come from the Apex in those

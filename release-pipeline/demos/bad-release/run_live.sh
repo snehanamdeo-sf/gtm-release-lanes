@@ -2,8 +2,8 @@
 # The bad-release demo against your Developer Edition org. About 5 minutes.
 #
 # Before the first run:
-#   scripts/org-login.sh                               log in once (browser)
-#   scripts/deploy.sh 500 human_in_the_loop "Quote-to-cash demo app"
+#   apps/salesforce-org/scripts/org-login.sh           log in once (browser)
+#   apps/salesforce-org/scripts/deploy.sh 500 human_in_the_loop "Quote-to-cash demo app"
 #   pip install -e 'ledger[live]'                      gRPC + Avro for change events
 #
 # What it does:
@@ -13,17 +13,17 @@
 # It edits demo quotes in your org and leaves the good policy deployed at the end.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-RP="$(cd "$HERE/../.." && pwd)"
-cd "$RP"
+RP="$(cd "$HERE/../.." && pwd)"                 # release-pipeline/
+cd "$RP/apps/salesforce-org"                    # the SFDX project
 ORG="${ORG:-salesify}"
 export ORG
-DATA="${LEDGER_DATA:-ledger/live_data}"
+DATA="${LEDGER_DATA:-$RP/ledger/live_data}"
 export LEDGER_DATA="$DATA" PYTHONPATH="$RP/ledger"
 CLASSES=force-app/main/default/classes
 step() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 
 [[ -s "$DATA/deploys.json" ]] && grep -q release_id "$DATA/deploys.json" \
-  || { echo "No release recorded yet. Run scripts/deploy.sh 500 first."; exit 1; }
+  || { echo "No release recorded yet. Run apps/salesforce-org/scripts/deploy.sh 500 first."; exit 1; }
 git diff --quiet -- "$CLASSES" || { echo "$CLASSES has local edits; commit or stash them first."; exit 1; }
 LAST=$(python3 -c "import json; print(max(int(d['release_id']) for d in json.load(open('$DATA/deploys.json'))))")
 BAD=$((LAST + 1)); FIX=$((LAST + 2))
@@ -48,7 +48,7 @@ cat "$DATA/subscriber.log"
 step "Release $BAD: the bad policy (cap every quote at 10%, approval ignored)"
 cp "$HERE"/bad/*.cls "$CLASSES/"
 git diff -- "$CLASSES" > "/tmp/release-$BAD.diff"
-(python3 -m classifier "/tmp/release-$BAD.diff" 2>/dev/null) || echo "  (pip install -e . to see the classifier's lane)"
+(cd "$RP" && python3 -m classifier "/tmp/release-$BAD.diff" 2>/dev/null) || echo "  (pip install -e ./classifier to see the classifier's lane)"
 scripts/deploy.sh "$BAD" ai_assisted "Tighten discounting: cap every quote at 10%"
 git checkout -q -- "$CLASSES"
 

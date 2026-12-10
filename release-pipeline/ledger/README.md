@@ -75,12 +75,12 @@ Lane ids match `release-pipeline/policy/lanes.yaml`: `agentic`, `human_in_the_lo
 
 | Module | Does |
 |---|---|
-| `record_deploy.py` | After `scripts/deploy.sh`, appends the release to `live_data/deploys.json`. `writes` comes from the Apex (`writeset.py`) |
+| `record_deploy.py` | After `apps/salesforce-org/scripts/deploy.sh`, appends the release to `live_data/deploys.json`. `writes` comes from the Apex (`writeset.py`) |
 | `subscribe.py` | Pub/Sub API → `record_changes.jsonl`. `--replay` runs the same code on recorded events |
 | `cdc.py` | Bitmap decoding, value normalizing, and the origin rule. Pure functions |
 | `snapshot.py` | SOQL → `snapshots.csv`, for before-values and silent changes |
 
-The whole loop, offline and live: [`demo/bad-release/`](../demo/bad-release/).
+The whole loop, offline and live: [`demos/bad-release/`](../demos/bad-release/).
 `pip install -e '.[live]'` adds gRPC and Avro; nothing else needs them.
 
 ## Next

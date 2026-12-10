@@ -1,17 +1,17 @@
 name: force-app builds
 on:
   pull_request:
-    paths: ["release-pipeline/force-app/**", "release-pipeline/sfdx-project.json", "release-pipeline/demo/bad-release/bad/**",
+    paths: ["release-pipeline/apps/salesforce-org/**", "release-pipeline/demos/bad-release/bad/**",
             ".github/workflows/force-app.yml"]
   push:
     branches: [main]
-    paths: ["release-pipeline/force-app/**", "release-pipeline/sfdx-project.json"]
+    paths: ["release-pipeline/apps/salesforce-org/**"]
 jobs:
   convert:
     # No org here: this checks the source format converts to a deployable package.
-    # Apex compiles and tests run only on deploy (scripts/deploy.sh).
+    # Apex compiles and tests run only on deploy (apps/salesforce-org/scripts/deploy.sh).
     runs-on: ubuntu-latest
-    defaults: {run: {working-directory: release-pipeline}}
+    defaults: {run: {working-directory: release-pipeline/apps/salesforce-org}}
     env: {SF_DISABLE_TELEMETRY: "true", SF_AUTOUPDATE_DISABLE: "true"}
     steps:
       - uses: actions/checkout@v4

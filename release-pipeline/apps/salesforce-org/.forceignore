@@ -1,0 +1,4 @@
+# Only force-app/ is Salesforce source. scripts/ holds shell and anonymous Apex.
+**/__pycache__/**
+**/.sfdx/**
+**/.sf/**
