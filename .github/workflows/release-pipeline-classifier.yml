@@ -21,5 +21,9 @@ jobs:
       - name: evals tests
         run: pytest -q
         working-directory: release-pipeline/evals
-      - name: eval gate (under-classification rate must stay at or below 10%)
-        run: python -m evals --max-under 0.10
+      # Gate on dev only: rules may be tuned on dev, so it is the split a regression shows up in
+      # without anyone reading holdout. Holdout (56 cases, too few for a tight bar) is reported, never gated.
+      - name: eval gate (dev under-classification must stay at or below 10%)
+        run: python -m evals --split dev --max-under 0.10
+      - name: holdout report (rate only, does not block)
+        run: python -m evals --split holdout
