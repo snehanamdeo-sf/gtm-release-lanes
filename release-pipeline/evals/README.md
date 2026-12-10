@@ -6,7 +6,7 @@
 |---|---|
 | Input | labeled cases: [`seed/`](seed/) (14 YAML) and [`dataset/dataset.jsonl`](dataset/) (171) |
 | Output | a Markdown report: under- and over-classification rate, misses by tag, naive baseline |
-| Gate | `--max-under 0.10` exits 1 when more than 10% of cases land in a looser lane than labeled |
+| Gate | CI runs `--split dev --max-under 0.10`: exits 1 when more than 10% of dev cases land in a looser lane than labeled. Holdout is printed as a rate and never blocks |
 | Depends on | [`../classifier/`](../classifier/) |
 
 ```mermaid
@@ -28,7 +28,7 @@ pip install -e './classifier' -e './evals[dev]'
 python -m evals                     # all cases
 python -m evals --split holdout     # the honest number (rate only; misses stay hidden)
 python -m evals --split dev         # the only split you may tune rules on
-python -m evals --max-under 0.10    # the CI gate
+python -m evals --split dev --max-under 0.10    # the CI gate
 python -m evals --json out.json     # summary as JSON
 (cd evals && pytest -q)             # 4 tests
 ```
@@ -51,6 +51,10 @@ logic names and changed lines; record deletes; sharing keyword changes; dynamic 
 
 The gap between dev and holdout (2% vs 11%) is overfitting showing. Rules written from examples miss the
 next example. That is the case for the LLM reviewer, which still has to be measured on holdout.
+
+**Why CI gates on dev, not holdout.** Gating on holdout would push whoever turns CI green to read holdout
+misses, which turns holdout into tuning data. 56 cases is also too few for a tight bar: 6 misses has a 95%
+interval of roughly 5% to 22%. So dev carries the gate and holdout is watched as a trend. Decided by Sunny, 2026-12-10.
 
 ## Dataset
 
