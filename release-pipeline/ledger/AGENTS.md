@@ -2,7 +2,7 @@
 
 Read [README.md](README.md) for the question it answers, data shapes and limits.
 
-- **Test:** `cd release-pipeline/ledger && python -m pytest -q` (29 tests, includes the offline demo); smoke: `python -m release_ledger report 418`
+- **Test:** `cd release-pipeline/ledger && python -m pytest -q` (31 tests, includes the offline demo); smoke: `python -m release_ledger report 418`
 - **CI:** `.github/workflows/ledger-tests.yml`
 - Standard library only for the core. gRPC/Avro stay behind the `[live]` extra.
 - `mock_data/` tells a fixed story that tests assert on. Changing it means changing the tests and the README story.

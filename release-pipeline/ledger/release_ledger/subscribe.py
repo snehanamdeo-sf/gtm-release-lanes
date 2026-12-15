@@ -1,6 +1,6 @@
 """Change-event subscriber: Salesforce Pub/Sub API -> ledger record_changes.jsonl.
 
-    live:    python -m release_ledger.subscribe --org salesify --data live_data
+    live:    python -m release_ledger.subscribe --org gtm-release-lanes --data live_data
     replay:  python -m release_ledger.subscribe --data DIR --replay events.jsonl --schema schema.json
 
     Salesforce ──gRPC Subscribe──▶ Avro payload ──decode──▶ event dict
@@ -147,7 +147,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="release_ledger.subscribe", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--data", required=True, help="ledger data folder to append to")
-    p.add_argument("--org", default="salesify", help="sf CLI org alias (live mode)")
+    p.add_argument("--org", default="gtm-release-lanes", help="sf CLI org alias (live mode)")
     p.add_argument("--topic", default="/data/QuoteChangeEvent")
     p.add_argument("--max-seconds", type=float, help="stop after this long (live mode)")
     p.add_argument("--replay", help="JSONL of decoded change events (offline mode)")

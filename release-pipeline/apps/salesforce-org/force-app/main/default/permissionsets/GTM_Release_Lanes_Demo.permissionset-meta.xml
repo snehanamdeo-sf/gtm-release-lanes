@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
-    <label>Salesify Demo</label>
+    <label>GTM Release Lanes Demo</label>
     <description>Read and edit the demo quote fields. The change-event subscriber only sees fields its user can read.</description>
     <hasActivationRequired>false</hasActivationRequired>
     <fieldPermissions>

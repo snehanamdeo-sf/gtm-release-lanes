@@ -1,4 +1,4 @@
-# salesify
+# GTM Release Lanes
 
 An **agent-ready release pipeline** for Salesforce revenue systems. Agents and engineers ship through
 one path; each change gets a lane by risk, and after deploy a ledger says exactly which records a
@@ -16,7 +16,7 @@ flowchart LR
 ## Where things are
 
 ```text
-salesify/
+gtm-release-lanes/
 ├── README.md            you are here
 ├── AGENTS.md            rules for coding agents (CLAUDE.md points to it)
 ├── .github/workflows/   one CI job per unit
@@ -30,7 +30,7 @@ salesify/
     └── pages/               the public site (GitHub Pages)
 ```
 
-Site: https://snehanamdeo-sf.github.io/gtm-release-lanes/
+**Site:** https://snehanamdeo-sf.github.io/gtm-release-lanes/
 
 Start with [release-pipeline/README.md](release-pipeline/README.md). Every unit has a README.md for people and an AGENTS.md for coding agents.
 

@@ -7,7 +7,7 @@ a `QuoteTrigger` that calls `QuoteDiscountPolicy`, a permission set, and change 
 |---|---|
 | Input | a Developer Edition org you log in to once |
 | Output | the app deployed, Apex tests run, and the release recorded in [`../../ledger/live_data/`](../../ledger/) |
-| Org alias | `salesify` (override with `ORG=...`) |
+| Org alias | `gtm-release-lanes` (override with `ORG=...`) |
 
 ```mermaid
 flowchart LR
