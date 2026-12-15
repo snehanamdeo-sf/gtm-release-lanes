@@ -15,6 +15,7 @@ Each folder is one unit: its own README (for people), AGENTS.md (for coding agen
 | [`ledger/`](ledger/) | Release → the records it changed, and what they were before | ✅ mock + offline replay, live untested |
 | [`apps/salesforce-org/`](apps/salesforce-org/) | The thing being deployed: quote-to-cash demo org + deploy scripts | ✅ builds, not yet deployed |
 | [`demos/bad-release/`](demos/bad-release/) | Ship a bad discount trigger, list exactly the quotes it changed | ✅ offline, live needs an org |
+| [`pages/`](pages/) | The public one-page site; eval numbers filled in by CI | ✅ builds; deploys after merge |
 
 ## How the units connect
 
@@ -39,7 +40,7 @@ flowchart LR
 ```
 
 Dependencies only point one way: `classifier → policy`, `evals → classifier`, `apps → ledger`,
-`demos → apps + ledger + classifier`. Nothing imports a demo.
+`demos → apps + ledger + classifier`, `pages → evals`. Nothing imports a demo.
 
 ## The three lanes
 

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GTM Release Lanes: risk lanes and a record ledger for Salesforce releases</title>
+<meta name="description" content="A release pipeline for Salesforce revenue systems: each change gets a risk lane by business object, an eval measures the gate, and a ledger lists the exact records each release changed.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #fbfaf7; --surface: #ffffff; --ink: #1d2230; --muted: #5b6273; --line: #e4e1d8;
+    --accent: #2f6f62; --accent-soft: #e3f0ec; --code: #f3f1ea;
+    --agentic: #2f7d6b; --hitl: #9a6a12; --assisted: #b0473a;
+    --bar-rules: #2f6f62; --bar-naive: #a3a8b3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171f; --surface: #1b1f2a; --ink: #e8e9ee; --muted: #a2a8b6; --line: #2c3241;
+      --accent: #74c3b0; --accent-soft: #1f322e; --code: #222736;
+      --agentic: #74c3b0; --hitl: #e3b35b; --assisted: #ee8c7d;
+      --bar-rules: #74c3b0; --bar-naive: #5d6475;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 0 20px 64px; }
+  a { color: var(--accent); }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code); padding: 14px 16px; border-radius: 8px; overflow-x: auto; line-height: 1.45; }
+  pre code { background: none; padding: 0; }
+  h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 1.3rem; margin: 0 0 6px; }
+  .kicker { font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin: 0 0 4px; }
+  .lede { font-size: 1.12rem; color: var(--muted); max-width: 680px; margin: 0; }
+  header { padding: 56px 0 28px; }
+  .links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+  .btn { display: inline-block; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line);
+         text-decoration: none; color: var(--ink); background: var(--surface); font-weight: 500; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  section { padding: 30px 0; border-top: 1px solid var(--line); }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 720px) { .grid3 { grid-template-columns: 1fr; } h1 { font-size: 1.7rem; } }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 1rem; }
+  .card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+  .num { font-size: 0.8rem; font-weight: 700; color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 0.93rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  tr:last-child td { border-bottom: none; }
+  .tablewrap { overflow-x: auto; }
+  .lane { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; white-space: nowrap; }
+  .lane::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: currentColor; }
+  .lane.a { color: var(--agentic); } .lane.h { color: var(--hitl); } .lane.s { color: var(--assisted); }
+  .mermaid { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; text-align: center; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+  @media (max-width: 720px) { .tiles { grid-template-columns: 1fr; } }
+  .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .tile .big { font-size: 2rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .tile .lbl { color: var(--muted); font-size: 0.88rem; }
+  .meters { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .meter { display: grid; grid-template-columns: 190px 1fr 56px; gap: 10px; align-items: center; margin: 6px 0; font-size: 0.92rem; }
+  @media (max-width: 560px) { .meter { grid-template-columns: 1fr 52px; } .meter .name { grid-column: 1 / -1; } }
+  .track { height: 14px; background: var(--code); border-radius: 4px; }
+  .fill { height: 100%; border-radius: 0 4px 4px 0; }
+  .fill.rules { background: var(--bar-rules); } .fill.naive { background: var(--bar-naive); }
+  .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .group { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin: 12px 0 2px; }
+  .group:first-child { margin-top: 0; }
+  .note { font-size: 0.88rem; color: var(--muted); margin-top: 10px; }
+  .yes { color: var(--agentic); font-weight: 600; } .no { color: var(--muted); } .part { color: var(--hitl); font-weight: 600; }
+  .ours td { background: var(--accent-soft); }
+  .status li { margin: 4px 0; }
+  footer { color: var(--muted); font-size: 0.85rem; padding-top: 24px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <p class="kicker">Release pipeline for Salesforce revenue systems</p>
+  <h1>GTM Release Lanes</h1>
+  <p class="lede">Agents and engineers ship through one path. Each change gets a risk lane based on the
+    <b>business object</b> it touches. An eval measures how often the gate lets a risky change through.
+    After a deploy, a ledger lists the <b>exact records</b> that release changed.</p>
+  <div class="links">
+    <a class="btn primary" href="https://github.com/snehanamdeo-sf/gtm-release-lanes">Code on GitHub</a>
+    <a class="btn" href="#try">Run it in 2 minutes</a>
+    <a class="btn" href="#prior-art">What's new vs prior art</a>
+  </div>
+</header>
+
+<section>
+  <p class="kicker">The problem</p>
+  <h2>A list view and a Quote price rule are not the same risk</h2>
+  <p class="sub">Generic diff-risk tools judge code: auth paths, file size. In a revenue org the risk sits in the
+    business object. A one-line change to a discount trigger can rewrite approved quotes, and redeploying the fix
+    puts none of those values back.</p>
+  <div class="grid3">
+    <div class="card"><span class="num">1 · LANES</span><h3>Risk by business object</h3>
+      <p>Quote, CPQ, pricing and permissions can never take the agent-only lane. Rules set the floor; an LLM reviewer can only raise it.</p></div>
+    <div class="card"><span class="num">2 · EVAL</span><h3>The gate is measured</h3>
+      <p>{{total_cases}} labeled diffs, split into dev and an untouched holdout. CI fails if too many risky changes slip to a looser lane.</p></div>
+    <div class="card"><span class="num">3 · LEDGER</span><h3>Release → records</h3>
+      <p>"Release 501 changed these 3 Quotes, here are their old values, and here is which ones are safe to put back."</p></div>
+  </div>
+</section>
+
+<section>
+  <p class="kicker">How it works</p>
+  <h2>One path, three stages</h2>
+  <p class="sub">Each box is a folder in <code>release-pipeline/</code> with its own README, AGENTS.md and tests.</p>
+  <pre class="mermaid">
+flowchart LR
+  PR["git diff&lt;br/&gt;(agent or engineer)"] --> C["classifier/&lt;br/&gt;rules + LLM reviewer"]
+  P["policy/&lt;br/&gt;lanes + object tiers"] -.-> C
+  EV["evals/&lt;br/&gt;labeled diffs"] -.scores.-> C
+  C --> LANE{"lane"}
+  LANE --> D["apps/salesforce-org/&lt;br/&gt;deploy.sh"]
+  D --> ORG[("Salesforce org")]
+  D -- "release + write-set" --> L[("ledger/")]
+  ORG -- "change events" --> L
+  L --> R["which records did&lt;br/&gt;release N change?"]
+  </pre>
+</section>
+
+<section>
+  <p class="kicker">The lanes</p>
+  <h2>Who writes, who approves</h2>
+  <p class="sub">Source of truth: <a href="https://github.com/snehanamdeo-sf/gtm-release-lanes/blob/main/release-pipeline/policy/lanes.yaml"><code>policy/lanes.yaml</code></a>.
+    A file that matches nothing in the change catalog lands in the middle lane; the agent-only lane needs a positive match.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Lane</th><th>Who writes / approves</th><th>Examples</th><th>Rollback</th></tr>
+    <tr><td><span class="lane a">agentic</span></td><td>Agent writes, pipeline merges</td><td>Help text, new tests, list views</td><td>Pre-approved revert</td></tr>
+    <tr><td><span class="lane h">human_in_the_loop</span></td><td>Agent writes, a person approves</td><td>New non-financial field, Case flow, UI</td><td>Flag off, then a forward fix</td></tr>
+    <tr><td><span class="lane s">ai_assisted</span></td><td>A person leads, AI drafts and reviews</td><td>Quote rules, permissions, deletes, CPQ data</td><td>Written way back, or a signed note that there isn't one</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <p class="kicker">The eval</p>
+  <h2>How often does a risky change get a looser lane?</h2>
+  <p class="sub">That is under-classification, the safety metric. Numbers below come from
+    <code>python -m evals --json</code>, run by the workflow that built this page. Rules only; the LLM reviewer has not been measured yet.</p>
+  <div class="tiles">
+    <div class="tile"><div class="big">{{holdout_under}}</div><div class="lbl">Holdout under-classification ({{holdout_under_n}} of {{holdout_cases}}). Misses never read, so this is the honest number</div></div>
+    <div class="tile"><div class="big">{{dev_under}}</div><div class="lbl">Dev under-classification ({{dev_under_n}} of {{dev_cases}}). Rules were tuned here; CI fails above 10%</div></div>
+    <div class="tile"><div class="big">{{holdout_over}}</div><div class="lbl">Holdout over-classification. Too strict: costs reviewer time, not safety</div></div>
+  </div>
+  <div class="meters" role="img" aria-label="Under-classification: rules {{holdout_under}} vs naive path baseline {{holdout_naive_under}} on holdout; rules {{dev_under}} vs naive {{dev_naive_under}} on dev">
+    <div class="group">Holdout · {{holdout_cases}} cases</div>
+    <div class="meter"><span class="name">Lane rules</span><div class="track"><div class="fill rules" style="width: {{holdout_under_w}}%"></div></div><span class="val">{{holdout_under}}</span></div>
+    <div class="meter"><span class="name">Naive path/size baseline</span><div class="track"><div class="fill naive" style="width: {{holdout_naive_w}}%"></div></div><span class="val">{{holdout_naive_under}}</span></div>
+    <div class="group">Dev · {{dev_cases}} cases</div>
+    <div class="meter"><span class="name">Lane rules</span><div class="track"><div class="fill rules" style="width: {{dev_under_w}}%"></div></div><span class="val">{{dev_under}}</span></div>
+    <div class="meter"><span class="name">Naive path/size baseline</span><div class="track"><div class="fill naive" style="width: {{dev_naive_w}}%"></div></div><span class="val">{{dev_naive_under}}</span></div>
+    <p class="note">Scale 0–100%. Lower is safer. The dev/holdout gap is overfitting: rules written from examples miss the next example.
+      The cases are synthetic and labeled by one person; {{holdout_cases}} holdout cases give a wide error bar.</p>
+  </div>
+</section>
+
+<section>
+  <p class="kicker">The ledger</p>
+  <h2>A bad release, and exactly what it touched</h2>
+  <p class="sub">Release 501 capped every quote discount at 10% and deleted the deal-desk approval check.
+    Output of <code>demos/bad-release/run_offline.sh</code>, trimmed (fixture data, no org):</p>
+<pre><code>Records this release changed
+  Quote  Q1  Discount__c  15 -&gt; 10   ana
+  Quote  Q4  Discount__c  25 -&gt; 10   raj      &lt;- an approved discount, clobbered
+  Quote  Q2  Discount__c  20 -&gt; 10   raj
+
+Fix plan (nothing is written)
+  revert    Q1  10 -&gt; 15
+  revert    Q4  10 -&gt; 25
+  conflict  Q2  now 18: changed again since by raj. A person decides.
+
+Business fingerprints
+  Quote net total  40,700 -&gt; 44,440   (the bad release makes revenue look better)</code></pre>
+  <p class="note">Q3 was saved during the window too, but its value never moved, so it is not on the list. Exactly the records, not "every quote edited since Tuesday."</p>
+</section>
+
+<section id="prior-art">
+  <p class="kicker">Prior art</p>
+  <h2>What already exists, and what this adds</h2>
+  <p class="sub">Classifying a diff and auto-merging the low-risk ones is solved for general code. From a scan of public pages in Dec 2026:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Tool</th><th>Risk lanes</th><th>Published eval of the gate</th><th>Release → records changed</th><th>Salesforce-aware</th></tr>
+    <tr><td><a href="https://vercel.com/blog/58-percent-of-prs-in-our-largest-monorepo-merge-without-human-review">Vercel PR classifier</a> (internal)</td><td class="yes">Yes</td><td class="part">Internal evals</td><td class="no">No</td><td class="no">No</td></tr>
+    <tr><td><a href="https://ona.com/stories/auto-approving-low-risk-prs">Ona auto-approve</a></td><td class="yes">Yes, rule-based</td><td class="no">No</td><td class="no">No</td><td class="no">No</td></tr>
+    <tr><td><a href="https://docs.coderabbit.ai/triage/guides/merge-low-risk-pull-requests">CodeRabbit merge-low-risk</a></td><td class="yes">Yes</td><td class="no">None found</td><td class="no">No</td><td class="no">No</td></tr>
+    <tr><td><a href="https://docs.gearset.com/feature-guides/deployment-rollback">Gearset</a></td><td class="no">None found</td><td class="no">No</td><td class="part">Metadata rollback only</td><td class="yes">Yes</td></tr>
+    <tr class="ours"><td><b>GTM Release Lanes</b></td><td class="yes">By business object</td><td class="yes">Dev + holdout, CI gate</td><td class="yes">Yes (offline)</td><td class="yes">Yes</td></tr>
+  </table></div>
+  <p class="note">What this project adds: lanes keyed to Salesforce business objects, a record-level ledger per release, and a published eval of the gate.
+    It has run on no production traffic; the tools above have.</p>
+</section>
+
+<section>
+  <p class="kicker">Status</p>
+  <h2>What works today, and what doesn't yet</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Unit</th><th>State</th></tr>
+    <tr><td><code>policy/</code> · <code>classifier/</code></td><td><span class="yes">Works</span> with rules. The LLM reviewer path has not run live.</td></tr>
+    <tr><td><code>evals/</code></td><td><span class="yes">Works</span>, gates CI on the dev split.</td></tr>
+    <tr><td><code>ledger/</code></td><td><span class="yes">Works</span> on mock data and offline replay. <span class="part">Not yet run against a live org.</span></td></tr>
+    <tr><td><code>apps/salesforce-org/</code></td><td><span class="yes">Builds.</span> <span class="part">Not yet deployed to an org.</span></td></tr>
+    <tr><td>Lane gates (auto-merge, approvals)</td><td><span class="no">Designed, not wired.</span></td></tr>
+  </table></div>
+</section>
+
+<section id="try">
+  <p class="kicker">Try it</p>
+  <h2>Two minutes, no Salesforce org</h2>
+<pre><code>git clone https://github.com/snehanamdeo-sf/gtm-release-lanes
+cd gtm-release-lanes/release-pipeline
+pip install -e ./classifier -e ./evals
+python -m evals --split holdout          # how often a risky change slips to a looser lane
+bash demos/bad-release/run_offline.sh    # bad release -&gt; the exact quotes it changed</code></pre>
+</section>
+
+<footer>
+  Built from <code>release-pipeline/pages/</code> by GitHub Actions on every push to main. Eval numbers are computed in that run, not typed in.
+</footer>
+
+</main>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.esm.min.mjs";
+  const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  mermaid.initialize({ startOnLoad: true, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+</script>
+</body>
+</html>

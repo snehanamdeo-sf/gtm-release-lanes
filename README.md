@@ -26,8 +26,11 @@ salesify/
     ├── evals/               labeled diffs → safety metric, CI gate
     ├── ledger/              release → records it changed
     ├── apps/salesforce-org/ the demo org the pipeline deploys
-    └── demos/bad-release/   the whole loop in one script
+    ├── demos/bad-release/   the whole loop in one script
+    └── pages/               the public site (GitHub Pages)
 ```
+
+Site: https://snehanamdeo-sf.github.io/gtm-release-lanes/
 
 Start with [release-pipeline/README.md](release-pipeline/README.md). Every unit has a README.md for people and an AGENTS.md for coding agents.
 

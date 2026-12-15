@@ -1,0 +1,47 @@
+name: pages
+on:
+  pull_request:
+    paths: ["release-pipeline/**", ".github/workflows/pages.yml"]
+  push:
+    branches: [main]
+    paths: ["release-pipeline/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: release-pipeline}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -e ./classifier -e ./evals pytest
+      - name: pages tests
+        run: python -m pytest -q pages/tests
+      # Numbers on the page come from this run, never from hand-typed values.
+      - name: eval summaries
+        run: |
+          python -m evals --split dev --json "$RUNNER_TEMP/dev.json"
+          python -m evals --split holdout --json "$RUNNER_TEMP/holdout.json"
+      - name: build site
+        run: python pages/build.py --dev "$RUNNER_TEMP/dev.json" --holdout "$RUNNER_TEMP/holdout.json" --out _site
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
+        with: {path: release-pipeline/_site}
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
