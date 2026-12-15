@@ -42,3 +42,7 @@ pip install -e ./classifier -e ./evals
 python -m evals --split holdout
 bash demos/bad-release/run_offline.sh
 ```
+
+## License
+
+[MIT](LICENSE) © 2026 Sneha Namdeo
