@@ -54,7 +54,7 @@ next example. That is the case for the LLM reviewer, which still has to be measu
 
 **Why CI gates on dev, not holdout.** Gating on holdout would push whoever turns CI green to read holdout
 misses, which turns holdout into tuning data. 56 cases is also too few for a tight bar: 6 misses has a 95%
-interval of roughly 5% to 22%. So dev carries the gate and holdout is watched as a trend. Decided by Sunny, 2026-12-10.
+interval of roughly 5% to 22%. So dev carries the gate and holdout is watched as a trend. Decided by Sneha, 2026-12-10.
 
 ## Dataset
 
