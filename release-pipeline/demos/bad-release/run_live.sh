@@ -15,7 +15,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 RP="$(cd "$HERE/../.." && pwd)"                 # release-pipeline/
 cd "$RP/apps/salesforce-org"                    # the SFDX project
-ORG="${ORG:-salesify}"
+ORG="${ORG:-gtm-release-lanes}"
 export ORG
 DATA="${LEDGER_DATA:-$RP/ledger/live_data}"
 export LEDGER_DATA="$DATA" PYTHONPATH="$RP/ledger"
