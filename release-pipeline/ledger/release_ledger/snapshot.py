@@ -1,6 +1,6 @@
 """Nightly snapshot (or on demand): current field values -> snapshots.csv.
 
-    python -m release_ledger.snapshot --org salesify --data live_data
+    python -m release_ledger.snapshot --org gtm-release-lanes --data live_data
 
 Change events only carry new values, and formula fields never fire them. A
 snapshot gives the ledger its before-values and lets it catch silent changes.
@@ -52,7 +52,7 @@ def take(org, data_dir, spec=DEFAULT_FIELDS, taken_at=None):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="release_ledger.snapshot")
-    p.add_argument("--org", default="salesify")
+    p.add_argument("--org", default="gtm-release-lanes")
     p.add_argument("--data", required=True)
     a = p.parse_args(argv)
     take(a.org, a.data)
