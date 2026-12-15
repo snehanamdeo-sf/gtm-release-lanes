@@ -1,6 +1,6 @@
 {
   "packageDirectories": [{ "path": "force-app", "default": true }],
-  "name": "salesify-quote-to-cash",
+  "name": "gtm-release-lanes-quote-to-cash",
   "namespace": "",
   "sourceApiVersion": "66.0"
 }

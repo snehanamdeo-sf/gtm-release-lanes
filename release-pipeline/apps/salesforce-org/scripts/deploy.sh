@@ -4,11 +4,11 @@
 #   scripts/deploy.sh <release_id> [lane] [summary]
 #   scripts/deploy.sh 500 human_in_the_loop "Quote-to-cash demo app"
 #
-# The first deploy also: assigns the Salesify_Demo permission set, seeds demo data.
+# The first deploy also: assigns the GTM_Release_Lanes_Demo permission set, seeds demo data.
 set -euo pipefail
 cd "$(dirname "$0")/.."                       # apps/salesforce-org/ (the SFDX project)
 RP="$(cd ../.. && pwd)"                        # release-pipeline/
-ORG="${ORG:-salesify}"
+ORG="${ORG:-gtm-release-lanes}"
 RELEASE="${1:?usage: deploy.sh <release_id> [lane] [summary]}"
 LANE="${2:-human_in_the_loop}"
 SUMMARY="${3:-}"
@@ -27,7 +27,7 @@ PYTHONPATH="$RP/ledger" python3 -m release_ledger.record_deploy --data "$LEDGER_
   --release "$RELEASE" --sha "$SHA" --lane "$LANE" --summary "$SUMMARY" --source force-app
 
 if [[ ! -f "$LEDGER_DATA/.seeded" ]]; then
-  sf org assign permset --name Salesify_Demo --target-org "$ORG" || true   # fails harmlessly if already assigned
+  sf org assign permset --name GTM_Release_Lanes_Demo --target-org "$ORG" || true   # fails harmlessly if already assigned
   sf apex run --file scripts/apex/seed.apex --target-org "$ORG"
   touch "$LEDGER_DATA/.seeded"
 fi
