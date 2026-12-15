@@ -43,7 +43,7 @@ Cases are split 70/30 by a hash of their id. Rules were tuned by reading misses 
 | Split | Cases | Under-classification | Over-classification | Naive path baseline, under |
 |---|---|---|---|---|
 | dev | 129 | 2.3% (3) | 12.4% (16) | 37.2% |
-| **holdout** | 56 | **10.7% (6)** | 19.6% (11) | 41.1% |
+| **holdout** | 56 | **10.7% (6)** | 21.4% (12) | 41.1% |
 
 Before tuning, the same rules scored 25.4% under on the dataset. What closed the gap: the pipeline's own files
 (policy, CODEOWNERS, CI, `.forceignore`) as strict; CPQ record data under `data/cpq/<Object>/`; money words in
