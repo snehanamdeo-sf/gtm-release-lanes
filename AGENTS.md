@@ -4,7 +4,7 @@ Read this file, then the AGENTS.md in the unit you are changing. Humans: start a
 
 ## Layout
 
-Each folder under `release-pipeline/` is one unit with its own README.md, AGENTS.md and tests. CI: policy, classifier and evals share one workflow (`release-pipeline-classifier.yml`); ledger and apps/salesforce-org have their own.
+Each folder under `release-pipeline/` is one unit with its own README.md, AGENTS.md and tests. CI: policy, classifier and evals share one workflow (`release-pipeline-classifier.yml`); ledger, apps/salesforce-org and pages have their own.
 
 | Unit | AGENTS.md |
 |---|---|
@@ -14,11 +14,12 @@ Each folder under `release-pipeline/` is one unit with its own README.md, AGENTS
 | ledger | [release-pipeline/ledger/AGENTS.md](release-pipeline/ledger/AGENTS.md) |
 | apps/salesforce-org | [release-pipeline/apps/salesforce-org/AGENTS.md](release-pipeline/apps/salesforce-org/AGENTS.md) |
 | demos/bad-release | [release-pipeline/demos/bad-release/AGENTS.md](release-pipeline/demos/bad-release/AGENTS.md) |
+| pages | [release-pipeline/pages/AGENTS.md](release-pipeline/pages/AGENTS.md) |
 
 ## Rules for every unit
 
 1. **Evaluate before changing.** For anything beyond a bug fix, write the strongest case for and against first, and get the owner's approval.
-2. **Stay in one unit per commit** when you can. Dependencies point one way: `classifier → policy`, `evals → classifier`, `apps → ledger`, `demos → everything`. Never import from a demo.
+2. **Stay in one unit per commit** when you can. Dependencies point one way: `classifier → policy`, `evals → classifier`, `apps → ledger`, `demos → everything`, `pages → evals`. Never import from a demo.
 3. **Small commits, CI green at each.** Run the unit's test command (in its AGENTS.md) before you commit.
 4. **Lane ids** are `agentic`, `human_in_the_loop`, `ai_assisted`. The source of truth is `release-pipeline/policy/lanes.yaml`.
 5. **No secrets in the repo.** Org logins live in the sf CLI; API keys in the environment. `ledger/live_data/` is gitignored and holds real org data.
