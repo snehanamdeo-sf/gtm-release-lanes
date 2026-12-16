@@ -53,3 +53,12 @@ def test_cli(tmp_path):
     h.write_text(json.dumps(HOLDOUT))
     assert build.main(["--dev", str(d), "--holdout", str(h), "--out", str(tmp_path / "site")]) == 0
     assert (tmp_path / "site" / "index.html").exists()
+
+
+def test_vercel_config_matches_build_script():
+    """vercel.json must point at the folder vercel-build.sh writes, or Vercel serves nothing."""
+    cfg = json.loads((HERE.parent / "vercel.json").read_text())
+    script = (HERE.parent / "vercel-build.sh").read_text()
+    assert cfg["outputDirectory"] == "_site"
+    assert "--out _site" in script
+    assert cfg["installCommand"].endswith("install") and cfg["buildCommand"].endswith("build")

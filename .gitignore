@@ -3,3 +3,7 @@ __pycache__/
 *.db
 release-pipeline/ledger/live_data/
 release-pipeline/_site/
+release-pipeline/pages/_site/
+release-pipeline/pages/.venv/
+release-pipeline/*/build/
+.vercel/
