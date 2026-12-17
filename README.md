@@ -6,7 +6,7 @@ release changed.
 
 ```mermaid
 flowchart LR
-  A["Agent or engineer<br/>opens a PR"] --> C["classifier<br/>which lane?"]
+  A["Agent or engineer<br/>opens a PR"] --> C["classifier<br/>which lane?<br/>(release-lane check)"]
   C --> G["lane gates (planned)<br/>auto-merge / approve / human-led"]
   G --> D["deploy<br/>apps/salesforce-org"]
   D --> L["ledger<br/>which records changed?"]
@@ -29,6 +29,8 @@ gtm-release-lanes/
     ├── demos/bad-release/   the whole loop in one script
     └── pages/               the public site (GitHub Pages)
 ```
+
+**Lane enforcement:** every PR gets a `release-lane` check computed with the base branch's classifier and policy, so a PR cannot loosen its own gate, and `deploy.sh` refuses a lane looser than the classifier's. Edits to `classifier/`, `evals/`, `policy/`, the deploy scripts and `.github/` are always `ai_assisted`. Branch protection that requires human approval per lane is not set up yet.
 
 **Site:** https://snehanamdeo-sf.github.io/gtm-release-lanes/
 

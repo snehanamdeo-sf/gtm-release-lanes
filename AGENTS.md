@@ -4,7 +4,7 @@ Read this file, then the AGENTS.md in the unit you are changing. Humans: start a
 
 ## Layout
 
-Each folder under `release-pipeline/` is one unit with its own README.md, AGENTS.md and tests. CI: policy, classifier and evals share one workflow (`release-pipeline-classifier.yml`); ledger, apps/salesforce-org and pages have their own.
+Each folder under `release-pipeline/` is one unit with its own README.md, AGENTS.md and tests. CI: policy, classifier and evals share one workflow (`release-pipeline-classifier.yml`); ledger, apps/salesforce-org and pages have their own. `release-lane.yml` classifies every PR with the base branch's classifier and posts a `release-lane` check; it runs via `pull_request_target`, so edits to it apply only after merge.
 
 | Unit | AGENTS.md |
 |---|---|

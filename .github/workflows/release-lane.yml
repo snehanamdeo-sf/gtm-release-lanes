@@ -1,0 +1,77 @@
+name: release lane
+# Classifies every PR with the BASE branch's classifier and policy, and posts the lane as a
+# check run named "release-lane" on the PR's head commit.
+#
+# Why pull_request_target: with `pull_request` the workflow file and the code it runs come from the
+# PR, so a PR could edit this job, the classifier or the policy and pick its own lane. With
+# `pull_request_target` both come from the base branch. The PR's commits are fetched as data and
+# only read by `git diff`; nothing from the PR is installed or executed.
+# Consequence: edits to this file take effect only after they merge.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  checks: write
+
+concurrency:
+  group: release-lane-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  classify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PR: ${{ github.event.pull_request.number }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with: {python-version: "3.12"}
+      - name: install the base classifier's dependencies (not the package, nothing from the PR)
+        run: |
+          python - <<'PY' > /tmp/deps.txt
+          import tomllib
+          with open("release-pipeline/classifier/pyproject.toml", "rb") as f:
+              print("\n".join(tomllib.load(f)["project"]["dependencies"]))
+          PY
+          pip install -r /tmp/deps.txt
+      - name: fetch the PR's commits as data
+        run: |
+          git fetch --no-tags origin "+refs/pull/${PR}/head:refs/remotes/pr/head"
+          git cat-file -e "${HEAD_SHA}^{commit}"
+      - name: classify with the base branch's rules
+        run: |
+          release-pipeline/classifier/lane-at-ref.sh --trusted "$BASE_SHA" --from "${BASE_SHA}...${HEAD_SHA}" > /tmp/lane.json
+          python - <<'PY'
+          import json, os
+          r = json.load(open("/tmp/lane.json"))
+          rows = "\n".join(f"| `{f['path']}` | {f['type']} | {f['lane']} |" for f in r["files"])
+          summary = (f"Classified with the base branch's classifier and policy (`{os.environ['BASE_SHA'][:12]}`), "
+                     "so this PR's own edits to them do not count until merged.\n\n"
+                     "| File | Type | Lane |\n|---|---|---|\n" + rows + "\n\n**Why**\n\n"
+                     + "\n".join(f"- {x}" for x in r["reasons"]))
+          out = {"name": "release-lane", "head_sha": os.environ["HEAD_SHA"], "status": "completed",
+                 "conclusion": "success",
+                 "output": {"title": f"Lane: {r['lane']}", "summary": summary[:65000]}}
+          json.dump(out, open("/tmp/check.json", "w"))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as s:
+              s.write(f"## Lane: {r['lane']}\n\n{summary}\n")
+          PY
+      - name: post the lane as a check
+        run: gh api "repos/${{ github.repository }}/check-runs" --input /tmp/check.json > /dev/null
+      - name: on any error, post a failed check (fail closed)
+        if: failure()
+        run: |
+          gh api "repos/${{ github.repository }}/check-runs" \
+            -f name=release-lane -f head_sha="$HEAD_SHA" -f status=completed -f conclusion=failure \
+            -f "output[title]=Lane unknown: treat as ai_assisted" \
+            -f "output[summary]=The lane check failed. See the workflow log. Until it passes, review this PR as ai_assisted." > /dev/null
