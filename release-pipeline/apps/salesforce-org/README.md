@@ -1,5 +1,7 @@
 # Salesforce org (quote-to-cash demo)
 
+← [Project README](../../../README.md) · Related: [ledger](../../ledger/README.md) receives each release · [classifier](../../classifier/README.md) should decide the lane
+
 **What it is:** the app the pipeline deploys. A small SFDX project: Quote discount fields,
 a `QuoteTrigger` that calls `QuoteDiscountPolicy`, a permission set, and change events on Quote.
 
@@ -27,6 +29,20 @@ scripts/org-login.sh
 scripts/deploy.sh 500 human_in_the_loop "Quote-to-cash demo app"
 sf project convert source --source-dir force-app --output-dir /tmp/mdapi   # what CI checks, no org needed
 ```
+
+## Interface reference
+
+`scripts/deploy.sh <release_id> [lane] [summary]`
+
+| Input | Default | Meaning |
+|---|---|---|
+| `release_id` | required | the ledger's id for this release |
+| `lane` | `human_in_the_loop` | recorded in the ledger as given. **Not checked against the classifier yet** |
+| `summary` | empty | one line for `releases` |
+| `ORG` env | `gtm-release-lanes` | sf CLI org alias |
+| `LEDGER_DATA` env | `release-pipeline/ledger/live_data` | where the release is recorded |
+
+Exits non-zero if either deploy or any Apex test fails (`set -euo pipefail`); the release is then not recorded.
 
 ## What's in it
 

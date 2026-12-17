@@ -24,7 +24,7 @@ Each folder under `release-pipeline/` is one unit with its own README.md, AGENTS
 4. **Lane ids** are `agentic`, `human_in_the_loop`, `ai_assisted`. The source of truth is `release-pipeline/policy/lanes.yaml`.
 5. **No secrets in the repo.** Org logins live in the sf CLI; API keys in the environment. `ledger/live_data/` is gitignored and holds real org data.
 6. **Docs move with code.** If you change a command, path or number, update the unit's README.md and AGENTS.md in the same commit.
-7. **Empty folders don't get created.** `core/`, `plugins/`, `broker/` appear when their code does.
+7. **Empty folders don't get created.** `core/` and `plugins/` appear when their code does.
 
 ## Python
 

@@ -1,5 +1,7 @@
 # Agent-ready release pipeline (Salesforce)
 
+← [Project README](../README.md) · Related: units: [policy](policy/README.md) · [classifier](classifier/README.md) · [evals](evals/README.md) · [ledger](ledger/README.md) · [apps](apps/salesforce-org/README.md) · [demo](demos/bad-release/README.md) · [pages](pages/README.md)
+
 One path to production for agents and engineers. Each change gets a **lane** based on what
 it touches and how hard it is to undo. Design doc: *Agent-Ready Release Pipeline* (artifact).
 
@@ -65,4 +67,5 @@ bash demos/bad-release/run_offline.sh        # bad release → the exact quotes 
 ## Planned (not built yet)
 
 `core/` and `plugins/` from the deploy plugins plan (one `DeployTarget` interface, Salesforce and
-container targets), and `broker/` for the revenue MCP server. Folders appear when the code does.
+container targets). Folders appear when the code does. Design notes for lane enforcement, ledger
+storage and earned autonomy: [project README](../README.md#design-notes-proposed-not-built).

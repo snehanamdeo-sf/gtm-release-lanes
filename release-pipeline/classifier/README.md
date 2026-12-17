@@ -1,5 +1,7 @@
 # Classifier
 
+← [Project README](../../README.md) · Related: [policy](../policy/README.md) is its rules · [evals](../evals/README.md) measures it
+
 **Question it answers:** which lane does this change need?
 
 | | |
@@ -67,8 +69,42 @@ flowchart LR
 | `llm.py` | Claude reviewer. Errors and refusals return no opinion |
 | `engine.py` | `max(rules, llm)`. The guardrail lives here, not in the prompt |
 
-## Known gaps (judgment, not measured yet)
+## Interface reference
 
+`python -m classifier [diff] [--json] [--llm] [--policy-dir DIR]`
+
+| Argument | Meaning |
+|---|---|
+| `diff` | path to a unified `git diff`, or `-` / omitted for stdin |
+| `--json` | print the result as JSON (shape below) |
+| `--llm` | add the Claude reviewer; needs the `[llm]` extra and `ANTHROPIC_API_KEY` |
+| `--policy-dir` | folder with the policy YAML; else `$RELEASE_PIPELINE_POLICY_DIR`, else `../policy` |
+
+| Exit | When |
+|---|---|
+| 0 | a lane was printed |
+| 1 | the policy failed to load or validate (traceback on stderr) |
+| 2 | bad arguments, or `--llm` without the `anthropic` package. No lane is printed |
+
+JSON output (`ClassificationResult.to_dict()` in `engine.py`):
+
+```json
+{
+  "lane": "ai_assisted",
+  "rules_lane": "ai_assisted",
+  "llm_lane": null,
+  "escalated_by_llm": false,
+  "reasons": ["<path>: guard financial_object_logic: ..."],
+  "files": [
+    {"path": "...", "type": "CustomField", "object": "Quote", "tier": "financial",
+     "lane": "ai_assisted", "matched": ["..."]}
+  ]
+}
+```
+
+`lane` is the one to act on. `llm_lane` is `null` when the reviewer was off or had no opinion.
+
+## Known gaps (judgment, not measured yet)
 
 - The LLM path is unit-tested with a fake client but **not yet run against the live API** or measured on the eval set.
 - Labels lean strict (about half are `ai_assisted`), so over-classification matters as much as under.

@@ -1,5 +1,7 @@
 # Evals
 
+← [Project README](../../README.md) · Related: [classifier](../classifier/README.md) is what it scores · [dataset](dataset/README.md) · [pages](../pages/README.md) shows its numbers
+
 **Question it answers:** how often does the classifier put a risky change in a lane that is too loose?
 
 | | |
@@ -55,6 +57,26 @@ next example. That is the case for the LLM reviewer, which still has to be measu
 **Why CI gates on dev, not holdout.** Gating on holdout would push whoever turns CI green to read holdout
 misses, which turns holdout into tuning data. 56 cases is also too few for a tight bar: 6 misses has a 95%
 interval of roughly 5% to 22%. So dev carries the gate and holdout is watched as a trend. Decided by Sneha, 2026-12-10.
+
+## Interface reference
+
+`python -m evals [paths ...] [--split all|dev|holdout] [--max-under RATE] [--json FILE] [--llm]`
+
+| Argument | Meaning |
+|---|---|
+| `paths` | case files or folders; default `seed/` plus `dataset/dataset.jsonl` |
+| `--split` | `dev` (tune on it), `holdout` (rate only), `all` (default) |
+| `--max-under` | exit 1 when the under-classification rate is above this, e.g. `0.10` |
+| `--json` | also write the summary as JSON to this file (read by `pages/build.py`) |
+| `--llm` | add the Claude reviewer; costs API calls |
+| `--show-holdout-misses` | for a human labeler only. Agents must not use it |
+
+| Exit | When |
+|---|---|
+| 0 | report printed, and under `--max-under` if given |
+| 1 | under-classification rate above `--max-under` |
+
+The report is Markdown on stdout. Case format: [`dataset/README.md`](dataset/README.md).
 
 ## Dataset
 
