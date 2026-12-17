@@ -32,6 +32,8 @@ gtm-release-lanes/
 
 **Site:** https://snehanamdeo-sf.github.io/gtm-release-lanes/
 
+Design decisions and open ideas, built or not: [docs/design/](docs/design/README.md).
+
 Start with [release-pipeline/README.md](release-pipeline/README.md). Every unit has a README.md for people and an AGENTS.md for coding agents.
 
 ## Try it (no Salesforce org)
