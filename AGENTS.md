@@ -15,6 +15,7 @@ Each folder under `release-pipeline/` is one unit with its own README.md, AGENTS
 | apps/salesforce-org | [release-pipeline/apps/salesforce-org/AGENTS.md](release-pipeline/apps/salesforce-org/AGENTS.md) |
 | demos/bad-release | [release-pipeline/demos/bad-release/AGENTS.md](release-pipeline/demos/bad-release/AGENTS.md) |
 | pages | [release-pipeline/pages/AGENTS.md](release-pipeline/pages/AGENTS.md) |
+| docs/design (records, not code) | [docs/design/AGENTS.md](docs/design/AGENTS.md) |
 
 ## Rules for every unit
 
