@@ -36,10 +36,11 @@ git -C "$REPO" rev-parse --verify --quiet "$TRUSTED^{commit}" >/dev/null \
   || { echo "lane-at-ref: trusted ref $TRUSTED is not a commit here" >&2; exit 2; }
 git -C "$REPO" archive "$TRUSTED" release-pipeline/classifier release-pipeline/policy | tar -x -C "$TMP"
 
-# The evidence: a plain diff. Fixed a/ b/ prefixes and no external diff or textconv, so the
-# user's git config (diff.mnemonicPrefix, diff.noprefix, diff.external) cannot change the text.
+# The evidence: a plain diff. Fixed a/ b/ prefixes, no external diff or textconv, and --text, so
+# git config and attributes (diff.mnemonicPrefix, diff.noprefix, diff.external, `*.cls -diff`)
+# cannot change or hide the text.
 RANGE=("$FROM"); [[ -n "$TO" ]] && RANGE+=("$TO")
-git -C "$REPO" -c core.quotePath=true diff --no-color --no-ext-diff --no-textconv \
+git -C "$REPO" -c core.quotePath=true diff --no-color --no-ext-diff --no-textconv --text \
   --src-prefix=a/ --dst-prefix=b/ "${RANGE[@]}" -- ${PATHS[@]+"${PATHS[@]}"} > "$TMP/change.diff"
 
 cd "$TMP/release-pipeline"

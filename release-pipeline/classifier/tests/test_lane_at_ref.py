@@ -101,6 +101,18 @@ def test_unknown_claimed_lane_and_bad_ref_fail(repo: Path) -> None:
     assert lane_at_ref(repo, "--trusted", "nope", "--from", "main").returncode not in (0, 3)
 
 
+def test_attributes_cannot_hide_content(repo: Path) -> None:
+    """`*.cls -diff` would turn the diff into "Binary files differ" and hide Database.query from the guards."""
+    (repo / ".git/info/attributes").write_text("*.cls -diff\n")
+    cls = repo / "release-pipeline/apps/salesforce-org/force-app/main/default/classes/Q.cls"
+    cls.parent.mkdir(parents=True)
+    cls.write_text("public class Q { static void f(String s) { Database.query(s); } }\n")
+    git(repo, "add", "-N", str(cls.relative_to(repo)))
+    r = lane_at_ref(repo, "--trusted", "main", "--from", "main")
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout)["lane"] == "ai_assisted"
+
+
 def test_user_diff_config_cannot_change_the_evidence(repo: Path) -> None:
     """diff.mnemonicPrefix would print i/ w/ prefixes the parser misreads; the script pins a/ b/."""
     git(repo, "config", "diff.mnemonicPrefix", "true")

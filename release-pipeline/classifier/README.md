@@ -18,7 +18,7 @@ pip install -e './classifier[dev]'          # [llm] adds the Claude reviewer. Ed
 git diff main...HEAD | python -m classifier          # classify your own branch
 git diff main...HEAD | python -m classifier --json   # machine-readable
 git diff main...HEAD | python -m classifier --llm    # needs ANTHROPIC_API_KEY
-(cd classifier && pytest -q)                          # 55 tests
+(cd classifier && pytest -q)                          # 56 tests
 ```
 
 ### Judge with trusted rules: `lane-at-ref.sh`
@@ -32,7 +32,7 @@ classifier/lane-at-ref.sh --trusted origin/main --from origin/main --claimed age
 ```
 
 Used by the `release lane` PR check (`.github/workflows/release-lane.yml`) and by `apps/salesforce-org/scripts/deploy.sh`.
-It pins `a/` `b/` diff prefixes and turns off external diff tools, so local git config cannot change what is classified.
+It pins `a/` `b/` diff prefixes, turns off external diff tools and forces `--text`, so local git config and attributes cannot change or hide what is classified.
 It never calls the LLM reviewer.
 
 Example:
