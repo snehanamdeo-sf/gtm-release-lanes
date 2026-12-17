@@ -25,6 +25,7 @@ flowchart LR
 ```bash
 cd release-pipeline/apps/salesforce-org
 npm install -g @salesforce/cli
+(cd ../.. && pip install -e ./classifier)   # deploy.sh's lane check needs Python 3.11+ with the classifier's deps
 scripts/org-login.sh
 scripts/deploy.sh 500 ai_assisted "Quote-to-cash demo app"   # "" = use the classifier's lane
 sf project convert source --source-dir force-app --output-dir /tmp/mdapi   # what CI checks, no org needed
@@ -53,7 +54,10 @@ unclassified. The first deploy of this app is `ai_assisted` (Quote fields are fi
 ## Honest limits
 
 - The lane check guards against mistakes, not against the person running the script, who can edit it.
-  The enforced gate is the `release-lane` check on each PR.
+  The `release-lane` PR check reports the lane from the base branch's rules but does not block a merge yet.
+- The diff base is the last release in *this machine's* ledger (`ledger/live_data/` is local). A release
+  deployed from another clone is invisible to it, and deploying over it would revert that release unclassified.
+- Only `force-app/` is classified. `scripts/apex/seed.apex`, run on the first deploy, is not.
 
 - Nothing has been deployed to a real org yet. CI only checks that the source converts.
 - Apex compiles and its tests run only on deploy.

@@ -8,7 +8,8 @@
 # working tree) classifies what this deploy changes: force-app/ now versus the last deployed commit
 # in the ledger. A lane looser than the classifier's is refused. With no lane given, the
 # classifier's lane is used. This guards against mistakes; it is not a security boundary, since
-# whoever runs this script can edit it. The boundary is the release-lane check on each PR.
+# whoever runs this script can edit it. Needs python3 3.11+ with the classifier's deps
+# (pip install -e ./classifier from release-pipeline/).
 #
 # The first deploy also: assigns the GTM_Release_Lanes_Demo permission set, seeds demo data.
 set -euo pipefail
