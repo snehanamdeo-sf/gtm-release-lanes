@@ -24,5 +24,5 @@ flowchart TD
 ## Changing policy
 
 - A change here is itself a strict-lane change: the classifier tags `release-pipeline/policy/`, `classifier/`, `evals/`, `apps/salesforce-org/scripts/` and `.github/` as `PipelineConfig`.
-- After any edit, run the eval gate: `python -m evals --split dev --max-under 0.10` from `release-pipeline/`.
+- After any edit, run the eval gate: `python -m evals --split dev --max-under 0.05` from `release-pipeline/`.
 - Tune rules only on misses from `--split dev`. Never read holdout misses.
