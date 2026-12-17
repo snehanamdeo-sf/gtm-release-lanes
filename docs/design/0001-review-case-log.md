@@ -140,7 +140,7 @@ flowchart LR
    reopened and merged gets a second record, and the record with the latest `closed_at` wins. The
    outcome is never stored, so nothing else is rewritten later.
 5. **Outcome join.** A release can carry several PRs, so the deploy event needs a list, `prs: []`,
-   not the single `pr` field earned autonomy currently proposes. Summaries show a release's verdict
+   as earned autonomy now proposes. Summaries show a release's verdict
    against each PR in it. Only single-class releases (earned autonomy's definition) count toward the
    bad-verdict rate; mixed releases are reported separately and never used to argue for loosening.
 
@@ -257,7 +257,7 @@ below is the read-only report; everything after it waits until reviews happen in
 | Assumption | Status |
 |---|---|
 | `lane-at-ref.sh` can classify a closed PR's diff from the base branch | Likely; it is how the PR check works (PR 15) |
-| Deploy events will carry a `prs` list | Not planned yet; earned autonomy proposes a single `pr` |
+| Deploy events will carry a `prs` list, actor role, effective and used lane | Planned in earned autonomy (PR 16), not built |
 | The agent can be given its own GitHub identity | Untested for this project |
 | Owners will approve in GitHub rather than in conversation | Untested; a change of habit |
 | 20 cases per cell is enough to see a pattern | Speculative; no volume data |
