@@ -205,10 +205,24 @@ def _added_class(code):
     "public class LeadCleanup { void go(Lead a, List<Lead> b){ merge a new List<Lead>(b); } }",
     "public class LeadCleanup { void go(Lead a, Lead b){ Database.merge(a, b); } }",
     "public class LeadCleanup { void go(Lead a, Lead b){ Database.merge(a, b, false); } }",
+    "public class LeadCleanup { void go(List<Lead> l){ merge l[0] l[1]; } }",
+    "public class LeadCleanup { void go(Lead a, Lead b){ merge a.Parent b; } }",
 ])
 def test_deletes_and_merges_are_data_deletes(code):
     r = classify([_added_class(code)], P)
     assert r.lane == "ai_assisted" and "data_delete" in r.rules.files[0].matched, r.reasons
+
+
+@pytest.mark.parametrize("value", ["Records are deleted nightly", "Merge fields here", "Undelete is allowed"])
+def test_delete_and_merge_words_in_copy_stay_agentic(value):
+    f = file_change(f"{F}/labels/CustomLabels.labels-meta.xml", "modified",
+                    f"-    <value>x</value>\n+    <value>{value}</value>")
+    assert classify([f], P).lane == "agentic"
+
+
+def test_delete_in_a_component_name_is_not_a_data_delete():
+    f = file_change(f"{F}/lwc/deleteButton/deleteButton.html", "modified", "+<p>Hi</p>")
+    assert "data_delete" not in classify([f], P).rules.files[0].matched
 
 
 TRIG = f"{F}/triggers/QLITrigger.trigger"
@@ -240,6 +254,14 @@ def test_trigger_with_unknown_object_fails_closed():
     r = classify([f], P)
     assert r.rules.files[0].component.object_unknown
     assert r.lane == "ai_assisted" and "trigger_object_unknown" in r.rules.files[0].matched
+
+
+@pytest.mark.parametrize("decoy", [" // this trigger fires on update\n",
+                                   " String s = 'trigger x on Contact (';\n"])
+def test_trigger_object_not_read_from_comment_or_string(decoy):
+    [f] = parse_git_diff(_trigger_edit(context=decoy))
+    r = classify([f], P)
+    assert r.rules.files[0].component.object_unknown and r.lane == "ai_assisted"
 
 
 def test_trigger_moved_to_another_object_counts_both():
@@ -291,6 +313,7 @@ def test_no_prefix_path_that_starts_with_a_is_kept():
     f"diff --git a/{POL} b/{POL}\n--- a/{POL}\n+++ b/other.yaml\n@@ -1 +1 @@\n-x\n+y\n",  # ---/+++ disagree with header
     f"diff --git x/{POL} y/{POL}\n--- q/{POL}\n+++ r/{POL}\n@@ -1 +1 @@\n-x\n+y\n",     # unknown prefixes
     f"diff --git a/{POL} b/{POL}\nrename from {POL}\n",                                 # half a rename
+    f"diff --git x/{POL} y/{POL}\n--- x/{POL}\n+++ y/{POL}\n@@ -1 +1 @@\n-x\n+y\n",     # custom prefixes
 ])
 def test_unresolvable_paths_fail_closed(text):
     [f] = parse_git_diff(text)

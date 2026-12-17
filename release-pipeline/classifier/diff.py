@@ -160,8 +160,8 @@ def _resolve(header: str, old_raw: str | None, new_raw: str | None,
                     continue
                 if new_raw is not None and new_raw != y:
                     continue
-                if (old_raw is None or new_raw is None) and ox != ny:
-                    continue  # an added or deleted file names the same path on both sides
+                if ox != ny:
+                    continue  # without rename/copy lines (handled earlier) git names one path twice
                 found.add((ox if old_raw is not None else None, ny if new_raw is not None else None))
             elif ox == ny:  # mode-only or binary change: only the header names it
                 found.add((ox, ny))

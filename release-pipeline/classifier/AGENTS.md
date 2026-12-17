@@ -2,7 +2,7 @@
 
 Read [README.md](README.md) for inputs, outputs and how the rules work.
 
-- **Test:** `cd release-pipeline/classifier && pytest -q` (86 tests), then from `release-pipeline/`: `python -m evals --split dev --max-under 0.05; echo $?` (0 = pass). The report lists dev misses only; holdout shows as a rate. Never pass `--show-holdout-misses`.
+- **Test:** `cd release-pipeline/classifier && pytest -q` (95 tests), then from `release-pipeline/`: `python -m evals --split dev --max-under 0.05; echo $?` (0 = pass). The report lists dev misses only; holdout shows as a rate. Never pass `--show-holdout-misses`.
 - **Fail closed:** anything the classifier can't read (a diff section with no path, an unknown file) must get a stricter lane, never be skipped. `tests/test_fail_closed.py` holds the regressions.
 - **Test classes:** only a class whose declaration has `@isTest` is a test (`is_test`). Name or comment hints (`looks_like_test`) may only raise a lane.
 - **CI:** `.github/workflows/release-pipeline-classifier.yml`

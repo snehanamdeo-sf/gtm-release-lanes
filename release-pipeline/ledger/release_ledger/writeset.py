@@ -44,10 +44,10 @@ def apex_writes(source, sobjects=STANDARD_SOBJECTS):
 # A comment or string that mentions @isTest does not make production code a test.
 _TEST_CLASS_DECL = re.compile(
     r"@isTest\b(\s*\([^)]*\))?\s+((public|private|global|virtual|abstract|with|without|inherited|sharing)\s+)*class\s+\w+",
-    re.I)
+    re.IGNORECASE)
 
 
-_COMMENT_OR_STRING = re.compile(r"//[^\n]*|/\*.*?\*/|'(?:[^'\\\n]|\\.)*'", re.S)
+_COMMENT_OR_STRING = re.compile(r"//[^\n]*|/\*.*?\*/|'(?:[^'\\\n]|\\.)*'", re.DOTALL)
 
 
 def is_test(source):

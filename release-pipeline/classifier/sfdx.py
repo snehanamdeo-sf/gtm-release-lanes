@@ -102,7 +102,11 @@ def _is_control(path: str) -> bool:
 def _code_only(lines: list[str]) -> str:
     """Apex source with comments and string literals blanked out."""
     return _COMMENT_OR_STRING.sub(" ", "\n".join(lines))
-_TRIGGER_OBJECT = re.compile(r"\btrigger\s+\w+\s+on\s+(\w+)", re.I)
+
+
+# The trigger declaration, at the start of a line: `trigger QLITrigger on QuoteLineItem (`.
+# Anchored and run on code only, so a comment like "this trigger fires on update" can't name an object.
+_TRIGGER_OBJECT = re.compile(r"^\s*trigger\s+\w+\s+on\s+(\w+)\s*\(", re.I | re.M)
 _FLOW_OBJECT = re.compile(r"<object>\s*([\w]+)\s*</object>")
 
 
@@ -176,7 +180,7 @@ def component_for(fc: FileChange) -> Component:
                 # Look in context lines too; git usually prints it after the hunk header.
                 # Every object named counts, so a trigger moved from Account to Quote is Quote too.
                 found = list(dict.fromkeys(_TRIGGER_OBJECT.findall(
-                    "\n".join(fc.added + fc.removed + fc.context))))
+                    _code_only(fc.added + fc.removed + fc.context))))
                 if not found:  # fail closed: an unknown object may be a financial one
                     return Component(mtype, None, name, object_unknown=True)
                 return Component(mtype, found[0], name, also_touches=found[1:])
