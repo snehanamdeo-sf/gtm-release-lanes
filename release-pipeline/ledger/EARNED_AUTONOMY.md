@@ -52,7 +52,7 @@ flowchart LR
 | Classify | diff | lane, change-class id per file | classifier |
 | Floor | class ids, event log, `policy/autonomy.yaml` | `human_in_the_loop` or none, per class | ledger (`autonomy.py`, new) |
 | Combine | classifier lane, floor | effective lane | `lanecheck/` (new unit, batch B) |
-| Record | deploy | deploy event with `classes`, `effective_lane`, `pr` | ledger (`record_deploy.py`) |
+| Record | deploy | deploy event with `classes`, `prs`, `actor_role`, `effective_lane`, `used_lane` | ledger (`record_deploy.py`) |
 | Judge | deploy events, revert detection, fingerprints, clock | verdict events | ledger (`verdicts.py`, new) |
 
 ## Change classes and releases
@@ -212,6 +212,7 @@ Durable storage holds only an **append-only event log**: deploys, `fix_applied`,
 | `pause` | anyone in the class's owner team, or the verdict job | authenticated person |
 | `unpause`, `clean` on a suspect, `retract`, revert reason `business_change` | a named approver role per class | authenticated person, and never the PR author |
 | `bad` (manual) | anyone in the owner team | authenticated person |
+| `review_case` | the scheduled review-case job ([review case log design](../../docs/design/0001-review-case-log.md), draft PR 18) | its own identity; it may append only this type |
 | `grant`, `revoke` | a post-merge CI job on the base branch, when an edit to `grants` in `policy/autonomy.yaml` merges | its own identity; never the deploy identity. Removing a grant from the YAML appends `revoke`, which returns the class to its computed state without the grant |
 
 The store rejects any event type that a writer is not listed for above.
@@ -237,7 +238,7 @@ Strongest case against: Postgres is new infrastructure and a secret for a portfo
 
 | Listener | What it does | Where it runs | Why there |
 |---|---|---|---|
-| Deploy recorder | Appends the deploy event with `classes`, `effective_lane`, `pr`, deploy id | In the CI deploy job (inside `deploy.sh` for the demo org, as today) | It must run exactly when a deploy succeeds |
+| Deploy recorder | Appends the deploy event with `classes`, `prs`, `actor_role`, `effective_lane`, `used_lane`, deploy id | In the CI deploy job (inside `deploy.sh` for the demo org, as today) | It must run exactly when a deploy succeeds |
 | CDC subscriber (`subscribe.py`) | Pulls record changes; appends `subscriber_position` | Scheduled job, bounded run from the last replay id | See below |
 | Verdict evaluator (`verdicts.py`, new) | Detects reverts, checks fingerprints, closes windows | Same job, after the subscriber, only if the subscriber succeeded | Needs fresh record changes |
 | Autonomy floor | Reads the log, computes state | In the PR lane check and again in the CI deploy job | Computed at decision time, never cached |
@@ -261,14 +262,14 @@ Without batch B, the effective lane is advisory, as every lane is on `main` toda
 | A place for the floor | Not built. Shared entry point `classifier/lane-at-ref.sh` is called by both CI and `deploy.sh`; the floor can go there or in `lanecheck/` |
 | Deploys only from CI | Not built. `deploy.sh` and the apps README state that it guards against mistakes, not against whoever runs it |
 | Deployed-diff classification | Done in `deploy.sh` (working tree vs last ledger sha; unknown or `+dirty` base → empty tree, stricter) |
-| `classes`, `pr`, deploy id in the ledger record | Not built; the record holds the lane only |
+| `classes`, `prs`, `actor_role`, `used_lane`, deploy id in the ledger record | Not built; the record holds the lane only |
 | `ledger/` in `CONTROL_PREFIXES` | Not built; out of PR 15's scope |
 
 In detail, earned autonomy needs:
 
 1. A CI lane check that runs the **base branch's** classifier and policy, so a PR can't edit `autonomy.yaml` and benefit in the same change.
 2. A combine step, `effective = stricter(classifier_lane, floor)`, in a new `lanecheck/` unit. The repo's dependency rules allow only `classifier → policy`, `evals → classifier`, `apps → ledger` (plus `demos` and `pages`); `lanecheck → classifier` and `lanecheck → ledger` are new edges that need the owner's approval and an AGENTS.md update.
-3. **Production deploys run only in CI,** from the merged base-branch sha, with org credentials no agent can read. A check inside `deploy.sh` is not enforcement: the agent runs that script from a working tree it can edit, with sf CLI credentials it holds, and could skip the check or call `sf project deploy start` directly, in which case nothing is recorded at all. The CI deploy job classifies the deployed diff, refuses a lane looser than the effective lane, and passes `classes`, `effective_lane`, `pr` and the Salesforce deploy id to `record_deploy.py`. `deploy.sh` stays as a convenience for people and for the demo org.
+3. **Production deploys run only in CI,** from the merged base-branch sha, with org credentials no agent can read. A check inside `deploy.sh` is not enforcement: the agent runs that script from a working tree it can edit, with sf CLI credentials it holds, and could skip the check or call `sf project deploy start` directly, in which case nothing is recorded at all. The CI deploy job classifies the deployed diff, refuses a lane looser than the effective lane, and passes `classes`, `prs` (a list: a human-led release can carry several), `actor_role` (agent or person), `effective_lane`, `used_lane` (the lane it actually deployed under) and the Salesforce deploy id to `record_deploy.py`. `deploy.sh` stays as a convenience for people and for the demo org.
 
    The floor can rise between merge and deploy (a bad verdict lands, the open-window cap is hit, or two agentic PRs end up in one deploy). Then the deploy job does not fail or skip silently: it waits on a GitHub environment approval by a person in the class's owner team, and the approval is recorded as the deploy's effective lane `human_in_the_loop`. Deploy jobs run one at a time (a CI concurrency group), and the open-window count is read inside that serialized job, so two deploys can't both see one free window.
 4. The one-PR, one-class rule for `agentic` deploys.
@@ -334,5 +335,5 @@ Each phase ends with something that runs and is tested.
 ## Open questions
 
 1. Should the six existing agentic classes start at `earning` (rule 1) or be granted on day one? Starting at `earning` pauses all agentic merges until each class has five clean releases.
-2. Does a reviewer's requested change on an `earning` release count against it? Red Hat suggests checking what reviewers corrected. Proposed: a release whose diff changed after review is neutral.
+2. Does a reviewer's requested change on an `earning` release count against it? Red Hat suggests checking what reviewers corrected. Proposed (from the review case log design, PR 18): a release earns a clean credit only if every PR in it has a counted GitHub approval (a User account that is neither the author nor an agent) and nothing changed after that approval, compared with `git patch-id --verbatim`. Anything else withholds the credit but never cancels or softens a bad verdict, so a push after approval can't turn a bad release neutral. Two consequences: auto-merged `agentic` releases in a `granted` class earn no credits (they have no approval by design; demotion still works), and PRs 8 to 14 have no GitHub reviews, so no class earns anything until approvals happen in GitHub.
 3. Who is the approver role per class for unpause and retraction? Proposed: one named person per owner team, never the PR author.
