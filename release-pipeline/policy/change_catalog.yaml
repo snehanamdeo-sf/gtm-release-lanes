@@ -118,7 +118,7 @@ guards:
   - id: data_delete
     lane: ai_assisted
     why: Code or automation that deletes or merges records. A merge deletes the losing records. Data does not roll back.
-    match: {text_matches: '(\bdelete\s+\w|\bdelete\s*[\[(]|Database\.(delete|merge)\b|\bmerge\s+[\w.\[\]]+\s+[^;\n]+;|<recordDeletes>|\bhardDelete|emptyRecycleBin)'}
+    match: {text_matches: '(\bdelete\s+\w|\bdelete\s*[\[(]|Database\.(delete|merge)\b|\bmerge\s+[\w.\[\]()]+\s+[\w\s.\[\](){}<>,]*;|<recordDeletes>|\bhardDelete|emptyRecycleBin)'}
 
   - id: trigger_object_unknown
     lane: ai_assisted

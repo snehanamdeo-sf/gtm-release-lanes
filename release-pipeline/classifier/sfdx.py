@@ -106,7 +106,7 @@ def _code_only(lines: list[str]) -> str:
 
 # The trigger declaration, at the start of a line: `trigger QLITrigger on QuoteLineItem (`.
 # Anchored and run on code only, so a comment like "this trigger fires on update" can't name an object.
-_TRIGGER_OBJECT = re.compile(r"^\s*trigger\s+\w+\s+on\s+(\w+)\s*\(", re.I | re.M)
+_TRIGGER_OBJECT = re.compile(r"^\s*trigger\s+\w+\s+on\s+(\w+)\s*\(", re.IGNORECASE | re.MULTILINE)
 _FLOW_OBJECT = re.compile(r"<object>\s*([\w]+)\s*</object>")
 
 
@@ -179,8 +179,10 @@ def component_for(fc: FileChange) -> Component:
                 # The `trigger X on Object` line may be outside the changed lines (a body edit).
                 # Look in context lines too; git usually prints it after the hunk header.
                 # Every object named counts, so a trigger moved from Account to Quote is Quote too.
-                found = list(dict.fromkeys(_TRIGGER_OBJECT.findall(
-                    _code_only(fc.added + fc.removed + fc.context))))
+                # Each stream is cleaned on its own: joined, a comment opened in an added line
+                # could swallow a removed header.
+                code = "\n".join(_code_only(lines) for lines in (fc.added, fc.removed, fc.context))
+                found = list(dict.fromkeys(_TRIGGER_OBJECT.findall(code)))
                 if not found:  # fail closed: an unknown object may be a financial one
                     return Component(mtype, None, name, object_unknown=True)
                 return Component(mtype, found[0], name, also_touches=found[1:])

@@ -195,7 +195,7 @@ def test_flow_keeps_other_objects_it_writes():
 # ---- 2026-12-17 backlog batch A ---------------------------------------------------------
 
 def _added_class(code):
-    return file_change(f"{F}/classes/LeadCleanup.cls", "added", "+" + code)
+    return file_change(f"{F}/classes/LeadCleanup.cls", "added", "\n".join("+" + x for x in code.splitlines()))
 
 
 @pytest.mark.parametrize("code", [
@@ -207,6 +207,8 @@ def _added_class(code):
     "public class LeadCleanup { void go(Lead a, Lead b){ Database.merge(a, b, false); } }",
     "public class LeadCleanup { void go(List<Lead> l){ merge l[0] l[1]; } }",
     "public class LeadCleanup { void go(Lead a, Lead b){ merge a.Parent b; } }",
+    "public class LeadCleanup { void go(Lead m, Lead a, Lead b){ merge m new List<Lead>{\n a, b }; } }",
+    "public class LeadCleanup { void go(List<Lead> l){ merge l.get(0) l.get(1); } }",
 ])
 def test_deletes_and_merges_are_data_deletes(code):
     r = classify([_added_class(code)], P)
@@ -262,6 +264,17 @@ def test_trigger_object_not_read_from_comment_or_string(decoy):
     [f] = parse_git_diff(_trigger_edit(context=decoy))
     r = classify([f], P)
     assert r.rules.files[0].component.object_unknown and r.lane == "ai_assisted"
+
+
+def test_comment_in_added_line_does_not_hide_removed_header():
+    f = file_change(TRIG, "modified", "-trigger T on Asset (before update) {\n"
+                    "+trigger T on Lead (before update) { /* moved\n  here */")
+    assert set(classify([f], P).rules.files[0].component.objects) == {"Lead", "Asset"}
+
+
+@pytest.mark.parametrize("obj", ["quote", "ASSET", "sbqq__quote__c"])
+def test_object_tier_ignores_case(obj):
+    assert P.tier_of(obj) == "financial"
 
 
 def test_trigger_moved_to_another_object_counts_both():

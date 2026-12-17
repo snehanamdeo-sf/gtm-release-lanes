@@ -117,7 +117,8 @@ class Policy(BaseModel):
         if not obj:
             return "standard"
         for tier, patterns in self.tiers.items():
-            if any(fnmatch.fnmatchcase(obj, p) for p in patterns):
+            # Salesforce API names are case-insensitive: `on quote` is the Quote object
+            if any(fnmatch.fnmatchcase(obj.lower(), p.lower()) for p in patterns):
                 return tier
         return "standard"
 
