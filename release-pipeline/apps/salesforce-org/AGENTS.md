@@ -8,3 +8,4 @@ The SFDX project the pipeline deploys. Read [README.md](README.md).
 - Every Apex class needs a test class that passes `RunLocalTests`. Never delete or weaken a test to get a deploy through.
 - Any change to Quote fields, `QuoteDiscountPolicy` or the trigger is `ai_assisted` (financial object). Check with `python -m classifier` from `release-pipeline/`.
 - Keep `settings/` deployable on its own: `deploy.sh` ships it first.
+- `deploy.sh` refuses a lane looser than the classifier's (step 0, via `../../classifier/lane-at-ref.sh`). Never add a flag that skips it; a refused deploy needs a stricter lane, not a bypass.
