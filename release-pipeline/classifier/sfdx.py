@@ -93,9 +93,16 @@ _TEST_HINT = re.compile(r"@isTest|\btestMethod\b", re.I)
 _COMMENT_OR_STRING = re.compile(r"//[^\n]*|/\*.*?\*/|'(?:[^'\\\n]|\\.)*'", re.S)
 
 
+def _is_control(path: str) -> bool:
+    """A control path, from the repo root or under any leading folder (an unknown diff prefix)."""
+    p = "/" + path.replace("\\", "/")
+    return any("/" + c in p for c in CONTROL_PREFIXES)
+
+
 def _code_only(lines: list[str]) -> str:
     """Apex source with comments and string literals blanked out."""
     return _COMMENT_OR_STRING.sub(" ", "\n".join(lines))
+_TRIGGER_OBJECT = re.compile(r"\btrigger\s+\w+\s+on\s+(\w+)", re.I)
 _FLOW_OBJECT = re.compile(r"<object>\s*([\w]+)\s*</object>")
 
 
@@ -106,7 +113,8 @@ class Component:
     name: str
     is_test: bool = False
     looks_like_test: bool = False  # weaker signal; may only raise a lane
-    also_touches: list[str] = field(default_factory=list)  # other objects a flow writes
+    also_touches: list[str] = field(default_factory=list)  # other objects a flow or trigger touches
+    object_unknown: bool = False  # a trigger whose object the diff doesn't show; fails closed
 
     @property
     def objects(self) -> list[str]:
@@ -130,7 +138,7 @@ def component_for(fc: FileChange) -> Component:
 
     # the pipeline's own controls: policy, owners, CI, what gets deployed at all
     paths = [fc.path] + ([fc.renamed_from] if fc.renamed_from else [])
-    if any(p.split("/")[-1] in PIPELINE_FILES or p.startswith(CONTROL_PREFIXES) for p in paths):
+    if any(p.split("/")[-1] in PIPELINE_FILES or _is_control(p) for p in paths):
         return Component("PipelineConfig", None, base)
 
     # anonymous Apex scripts run straight against an org
@@ -164,8 +172,14 @@ def component_for(fc: FileChange) -> Component:
                 obj = found[0]
                 return Component(mtype, obj, name, also_touches=found[1:])
             elif mtype == "ApexTrigger":
-                m = re.search(r"trigger\s+\w+\s+on\s+(\w+)", "\n".join(fc.changed_lines), re.I)
-                obj = m.group(1) if m else None
+                # The `trigger X on Object` line may be outside the changed lines (a body edit).
+                # Look in context lines too; git usually prints it after the hunk header.
+                # Every object named counts, so a trigger moved from Account to Quote is Quote too.
+                found = list(dict.fromkeys(_TRIGGER_OBJECT.findall(
+                    "\n".join(fc.added + fc.removed + fc.context))))
+                if not found:  # fail closed: an unknown object may be a financial one
+                    return Component(mtype, None, name, object_unknown=True)
+                return Component(mtype, found[0], name, also_touches=found[1:])
             # only the post-change text counts: removing @isTest must not keep the class a test
             is_test = mtype == "ApexClass" and bool(_TEST_CLASS_DECL.search(_code_only(fc.added)))
             looks_like_test = mtype == "ApexClass" and (

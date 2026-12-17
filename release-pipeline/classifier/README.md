@@ -73,5 +73,7 @@ flowchart LR
 - The LLM path is unit-tested with a fake client but **not yet run against the live API** or measured on the eval set.
 - Labels lean strict (about half are `ai_assisted`), so over-classification matters as much as under.
 - The flow object falls back to the flow name (`Opportunity_*`) when no `<object>` is in the changed lines.
-- `is_test` relies on `@isTest` in the changed lines or a name ending in `Test`.
+- `is_test` needs `@isTest` on the class declaration in the added lines. A name ending in `Test` or `@isTest` in a comment can only make a change stricter.
+- A trigger's object comes from its `trigger X on Object` line, found in the changed lines, the context lines or the hunk header. When the diff shows none of them, the trigger takes the strictest lane (`trigger_object_unknown`).
+- Paths: the parser reads git's default, mnemonic (`i/` `w/` `c/` `o/`), `--no-index` and `--no-prefix` forms, and merge `diff --cc` sections. Any other prefix, or a header that doesn't match its `---`/`+++` lines, makes that file `unparsed` (strictest lane). A `git diff --relative` path such as `lanes.yaml` can't be told apart from a repo-root file, so pipe a full-repo diff.
 - Apex is matched by regex on changed lines, so a call into a helper that writes Quotes is invisible.

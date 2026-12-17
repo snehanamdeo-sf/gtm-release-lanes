@@ -45,6 +45,7 @@ class Match(BaseModel):
     any_elements: list[str] | None = None
     text_matches: str | None = None
     is_test: bool | None = None
+    object_unknown: bool | None = None
 
     @field_validator("text_matches")
     @classmethod
