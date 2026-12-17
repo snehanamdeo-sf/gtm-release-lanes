@@ -18,8 +18,22 @@ pip install -e './classifier[dev]'          # [llm] adds the Claude reviewer. Ed
 git diff main...HEAD | python -m classifier          # classify your own branch
 git diff main...HEAD | python -m classifier --json   # machine-readable
 git diff main...HEAD | python -m classifier --llm    # needs ANTHROPIC_API_KEY
-(cd classifier && pytest -q)                          # 50 tests
+(cd classifier && pytest -q)                          # 55 tests
 ```
+
+### Judge with trusted rules: `lane-at-ref.sh`
+
+A change must not pick its own lane by editing the rules it is judged by. `lane-at-ref.sh` takes the
+classifier and policy from a trusted commit (`git archive`, never the working tree) and classifies a diff with them.
+
+```bash
+classifier/lane-at-ref.sh --trusted origin/main --from origin/main...HEAD                 # this branch, judged by main's rules
+classifier/lane-at-ref.sh --trusted origin/main --from origin/main --claimed agentic      # exit 3 if agentic is too loose
+```
+
+Used by the `release lane` PR check (`.github/workflows/release-lane.yml`) and by `apps/salesforce-org/scripts/deploy.sh`.
+It pins `a/` `b/` diff prefixes and turns off external diff tools, so local git config cannot change what is classified.
+It never calls the LLM reviewer.
 
 Example:
 
@@ -66,6 +80,7 @@ flowchart LR
 | `rules.py` | Change types, guards, escalators |
 | `llm.py` | Claude reviewer. Errors and refusals return no opinion |
 | `engine.py` | `max(rules, llm)`. The guardrail lives here, not in the prompt |
+| `lane-at-ref.sh` | Classifies a diff with the classifier + policy of a trusted commit; `--claimed` refuses a looser lane |
 
 ## Known gaps (judgment, not measured yet)
 
