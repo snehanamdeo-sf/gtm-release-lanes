@@ -38,6 +38,7 @@ Start with [release-pipeline/README.md](release-pipeline/README.md). Every unit 
 
 ```bash
 cd release-pipeline
+python3 -m venv .venv && source .venv/bin/activate   # Python 3.11+
 pip install -e ./classifier -e ./evals
 python -m evals --split holdout
 bash demos/bad-release/run_offline.sh

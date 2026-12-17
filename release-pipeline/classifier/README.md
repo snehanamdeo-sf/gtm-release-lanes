@@ -17,8 +17,8 @@ pip install -e './classifier[dev]'          # [llm] adds the Claude reviewer. Ed
 # any other install: set RELEASE_PIPELINE_POLICY_DIR or pass --policy-dir
 git diff main...HEAD | python -m classifier          # classify your own branch
 git diff main...HEAD | python -m classifier --json   # machine-readable
-git diff main...HEAD | python -m classifier --llm    # needs ANTHROPIC_API_KEY
-(cd classifier && pytest -q)                          # 50 tests
+git diff main...HEAD | python -m classifier --llm    # needs the [llm] extra and ANTHROPIC_API_KEY
+(cd classifier && pytest -q)                          # 51 tests
 ```
 
 Example:

@@ -4,6 +4,6 @@ __pycache__/
 release-pipeline/ledger/live_data/
 release-pipeline/_site/
 release-pipeline/pages/_site/
-release-pipeline/pages/.venv/
+.venv/
 release-pipeline/*/build/
 .vercel/

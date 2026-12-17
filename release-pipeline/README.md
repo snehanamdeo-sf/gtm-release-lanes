@@ -56,6 +56,7 @@ Canonical list: [`policy/lanes.yaml`](policy/lanes.yaml).
 
 ```bash
 cd release-pipeline
+python3 -m venv .venv && source .venv/bin/activate   # Python 3.11+
 pip install -e ./classifier -e ./evals
 python -m evals --split holdout              # how often a risky change slips to a looser lane
 bash demos/bad-release/run_offline.sh        # bad release → the exact quotes it changed
