@@ -6,7 +6,7 @@
 |---|---|
 | Input | labeled cases: [`seed/`](seed/) (14 YAML) and [`dataset/dataset.jsonl`](dataset/) (171) |
 | Output | a Markdown report: under- and over-classification rate, misses by tag, naive baseline |
-| Gate | CI runs `--split dev --max-under 0.10`: exits 1 when more than 10% of dev cases land in a looser lane than labeled. Holdout is printed as a rate and never blocks |
+| Gate | CI runs `--split dev --max-under 0.05`: exits 1 when more than 5% of dev cases land in a looser lane than labeled. Holdout is printed as a rate and never blocks |
 | Depends on | [`../classifier/`](../classifier/) |
 
 ```mermaid
@@ -28,7 +28,7 @@ pip install -e './classifier' -e './evals[dev]'
 python -m evals                     # all cases
 python -m evals --split holdout     # the honest number (rate only; misses stay hidden)
 python -m evals --split dev         # the only split you may tune rules on
-python -m evals --split dev --max-under 0.10    # the CI gate
+python -m evals --split dev --max-under 0.05    # the CI gate
 python -m evals --json out.json     # summary as JSON
 (cd evals && pytest -q)             # 4 tests
 ```
