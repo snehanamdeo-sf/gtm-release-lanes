@@ -7,9 +7,12 @@ name: release lane
 # `pull_request_target` both come from the base branch. The PR's commits are fetched as data and
 # only read by `git diff`; nothing from the PR is installed or executed.
 # Consequence: edits to this file take effect only after they merge.
+#
+# The check reports the lane; it does not block. Nothing requires it yet, and a workflow in a
+# same-repo PR branch could post a check with the same name. Gating merges per lane is a follow-up.
 on:
   pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, edited]   # edited: the base branch may change
 
 permissions:
   contents: read
@@ -27,7 +30,6 @@ jobs:
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       PR: ${{ github.event.pull_request.number }}
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -54,11 +56,12 @@ jobs:
           python - <<'PY'
           import json, os
           r = json.load(open("/tmp/lane.json"))
-          rows = "\n".join(f"| `{f['path']}` | {f['type']} | {f['lane']} |" for f in r["files"])
+          cell = lambda s: str(s).replace("|", "\\|").replace("`", "'")  # paths are PR data: keep them inside their cell
+          rows = "\n".join(f"| `{cell(f['path'])}` | {f['type']} | {f['lane']} |" for f in r["files"])
           summary = (f"Classified with the base branch's classifier and policy (`{os.environ['BASE_SHA'][:12]}`), "
                      "so this PR's own edits to them do not count until merged.\n\n"
                      "| File | Type | Lane |\n|---|---|---|\n" + rows + "\n\n**Why**\n\n"
-                     + "\n".join(f"- {x}" for x in r["reasons"]))
+                     + "\n".join(f"- {cell(x)}" for x in r["reasons"]))
           out = {"name": "release-lane", "head_sha": os.environ["HEAD_SHA"], "status": "completed",
                  "conclusion": "success",
                  "output": {"title": f"Lane: {r['lane']}", "summary": summary[:65000]}}
@@ -67,9 +70,11 @@ jobs:
               s.write(f"## Lane: {r['lane']}\n\n{summary}\n")
           PY
       - name: post the lane as a check
+        env: {GH_TOKEN: "${{ github.token }}"}   # only the two steps that post get the token
         run: gh api "repos/${{ github.repository }}/check-runs" --input /tmp/check.json > /dev/null
       - name: on any error, post a failed check (fail closed)
         if: failure()
+        env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           gh api "repos/${{ github.repository }}/check-runs" \
             -f name=release-lane -f head_sha="$HEAD_SHA" -f status=completed -f conclusion=failure \

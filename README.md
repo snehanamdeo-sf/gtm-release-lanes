@@ -30,7 +30,7 @@ gtm-release-lanes/
     └── pages/               the public site (GitHub Pages)
 ```
 
-**Lane enforcement:** every PR gets a `release-lane` check computed with the base branch's classifier and policy, so a PR cannot loosen its own gate, and `deploy.sh` refuses a lane looser than the classifier's. Edits to `classifier/`, `evals/`, `policy/`, the deploy scripts and `.github/` are always `ai_assisted`. Branch protection that requires human approval per lane is not set up yet.
+**Lane enforcement:** every PR gets a `release-lane` check computed with the base branch's classifier and policy, so a PR cannot loosen its own gate (reported, not yet required for merge), and `deploy.sh` refuses a lane looser than the classifier's. Edits to `classifier/`, `evals/`, `policy/`, the deploy scripts and `.github/` are always `ai_assisted`. Branch protection that requires human approval per lane is not set up yet.
 
 **Site:** https://snehanamdeo-sf.github.io/gtm-release-lanes/
 
