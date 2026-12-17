@@ -34,6 +34,8 @@ gtm-release-lanes/
 
 Start with [release-pipeline/README.md](release-pipeline/README.md). Every unit has a README.md for people and an AGENTS.md for coding agents.
 
+Design proposal (not built): [earned autonomy for the agentic lane](release-pipeline/ledger/EARNED_AUTONOMY.md).
+
 ## Try it (no Salesforce org)
 
 ```bash
