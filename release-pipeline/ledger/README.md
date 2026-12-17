@@ -89,3 +89,4 @@ The whole loop, offline and live: [`demos/bad-release/`](../demos/bad-release/).
 2. Run the live demo once and fix what the real QuoteChangeEvent schema breaks.
 3. Schedule `snapshot.py` nightly.
 4. Move from SQLite to a warehouse table (DuckDB locally, Snowflake or BigQuery in production).
+5. Earned autonomy: let ledger verdicts pause the agentic lane per change class. Design only: [EARNED_AUTONOMY.md](EARNED_AUTONOMY.md).

@@ -1,5 +1,7 @@
 # Design: earned autonomy for the agentic lane
 
+Part of [GTM Release Lanes](../../README.md) · unit: [ledger](README.md)
+
 Status: **proposed, not built.** Depends on lane enforcement (backlog batch B). Decision owner: Sneha.
 
 **In one sentence:** a change class keeps the `agentic` lane only while its recent releases are clean; one bad release sends it back to human review, and it earns the lane back after a run of clean ones.
@@ -57,7 +59,7 @@ flowchart LR
 
 **A change class** is the id of the `change_types` entry in `policy/change_catalog.yaml` that set a file's base lane. The classifier already emits it: `--json` returns `files[].matched`, which lists the base change-type id first and then the guard ids (`classifier/rules.py`). When no change type matched, the list holds only guard ids; such a file is never `agentic`, so it never carries a class here.
 
-**A file carries a class only if no guard raised its lane.** A new report matches `new_report`, but if `money_vocabulary_in_logic` raises it to `ai_assisted`, it is a different kind of change from the ones `new_report` earned its record on. Such a file carries no class, which makes its release neutral (below).
+**A release carries a class only if nothing raised its lane.** A new report matches `new_report`, but if `money_vocabulary_in_logic` raises it to `ai_assisted`, it is a different kind of change from the ones `new_report` earned its record on. Guards are not the only thing that raises a lane: change-level escalators (`large_change`, `test_edits_with_logic`, `removed_assertions`) and the LLM reviewer do too, without touching a file's `matched` list. And `matched` also lists guards that fired without raising anything. So the test is on lanes, not on lists: a release carries class C only if the classifier's final lane for the whole release (rules plus LLM, before the autonomy floor) equals C's catalog lane. Otherwise the release is neutral.
 
 Only classes whose catalog lane is `agentic` are tracked. Today that is six: `field_help_text`, `custom_label_copy`, `new_test_class`, `list_view_standard`, `validation_error_copy`, `new_report`. Every other class already has a person in the loop.
 
@@ -73,10 +75,10 @@ Only classes whose catalog lane is `agentic` are tracked. Today that is six: `fi
 
 **Recommendation (judgment):** change-type id. Revisit when a class sees more than about 20 releases a month.
 
-**A release is a deploy, not a PR.** Verdicts are about what reached the org. Today `deploy.sh` deploys all of `force-app/` at HEAD, allows a dirty tree (it records `+dirty`), and `record_deploy.py` derives components from file hashes changed since the last recorded deploy. So one deploy can carry several PRs. For autonomy to mean anything, batch B has to:
+**A release is a deploy, not a PR.** Verdicts are about what reached the org. Today `deploy.sh` deploys all of `force-app/` at HEAD, allows a dirty tree (it records `+dirty`), and `record_deploy.py` derives components from file hashes changed since the last recorded deploy. So one deploy can carry several PRs. For autonomy to mean anything, the deploy path has to:
 
-1. classify the **deployed** diff (last recorded sha to HEAD), not only each PR;
-2. refuse to deploy a dirty tree;
+1. classify the **deployed** diff (last recorded sha to the deployed tree), not only each PR;
+2. treat a deploy with uncommitted changes as neutral, since it can't be tied to one PR (batch B classifies such a tree strictly rather than refusing it, which is fine for lanes but gives autonomy nothing to credit);
 3. allow an `agentic` deploy only when it carries exactly one PR of exactly one class.
 
 **Only single-class releases count.** A release counts for a class only when **every** file in the deployed diff carries that same class. It then credits or demotes that class. A mixed release, including a human-led one that happens to carry a help-text file next to Apex, is **neutral**: it neither credits nor demotes any class. A reviewer looking at the Apex was not vouching for the help text, and a defect in the Apex says nothing about the help text. Manual `bad` labels on a mixed release can name the class at fault explicitly.
@@ -85,7 +87,7 @@ Only classes whose catalog lane is `agentic` are tracked. Today that is six: `fi
 
 A verdict is an event about one release. Events are ordered by their **position in the log**, and every time-based rule (window length, one credit per day, freshness) uses the time **the store** stamped on append, never a time the writer supplies. `record_deploy.py` accepts a `--deployed-at` argument today; that value is kept as information and never used for these rules.
 
-**A deploy earns nothing until it is confirmed.** The verdict job checks each deploy event against the org's own deploy history (the Salesforce deploy id, which the deploy path must record). An unconfirmed deploy is neutral, so a fabricated or replayed deploy event cannot earn a credit.
+**A deploy earns nothing until it is confirmed.** The verdict job checks each deploy event against the org's own deploy history (the Salesforce deploy id, which the deploy path must record). An unconfirmed deploy is neutral, so a fabricated deploy event cannot earn a credit. The deploy id is unique in the store, so one real deploy can't be recorded twice.
 
 | Signal | Source | Verdict |
 |---|---|---|
@@ -93,14 +95,16 @@ A verdict is an event about one release. Events are ordered by their **position 
 | A fix plan for the release is applied | a new `fix_applied` event, recorded when the data-fix release deploys | **bad** |
 | A person labels the release `bad` with a reason | `release_ledger verdict <id> bad --reason ...` | **bad** |
 | A fingerprint total moves outside its band within the window | `fingerprint` query | **suspect** |
-| A person labels a suspect release `clean` | CLI | clears **suspect** only |
+| A person labels a suspect release `clean` | CLI | clears **suspect** only; the release then earns a credit when its window closes, like any other |
 | The window closes with no bad or suspect signal, and the data covers the window | evaluator | **clean** |
+
+Verdict events carry `release_id` and an optional `class: {id, match_hash}`. A manual `bad` on a mixed release uses `class` to name the class at fault; without it, a bad verdict on a mixed release is recorded but demotes nothing.
 
 **Precedence.** `bad` is sticky. A later `clean` label does not erase it. Only a `retract` event, written by an authorized person with a reason, removes a `bad` verdict, and the retraction stays in the log. `clean` only clears `suspect`.
 
 **Reverts.** Revert detection does not rely on the reverting release declaring itself: a release that restores prior hashes is a revert whether it says so or not. The default reason is `defect`. Only a person may change it to `business_change` (someone changed their mind), which makes the revert neutral. A revert release never earns a credit for its own class.
 
-**Windows.** A window closes only when two things hold: its length has passed, and the subscriber has drained the event bus past the window's end. A clock alone is not evidence. Concretely, `subscriber_position` is an event the subscriber appends after **every** successful run, even one that found no changes, meaning "drained to the bus tip as of T", with T stamped by the store. A replay id alone can't serve, because `subscribe.py` stores it as an opaque value and a quiet org produces no ids to tie to a time. Defaults: 7 days for classes that write record data, 1 to 2 days for write-free classes. All six agentic classes today are write-free (help text, labels, list views, validation copy, new reports, new test classes; `writeset.py` skips test classes), so their only bad signals are reverts and human labels. "Clean" for them means "nobody reverted or complained within two days." That is honest but thin.
+**Windows.** A window closes only when two things hold: its length has passed, and the subscriber has drained the event bus past the window's end. A clock alone is not evidence. Concretely, `subscriber_position` is an event the subscriber appends after **every** successful run, even one that found no changes, meaning "drained to the bus tip as of T", with T the store time read **before** the run's final fetch, so changes published during the append are not counted as drained. A replay id alone can't serve, because `subscribe.py` stores it as an opaque value and a quiet org produces no ids to tie to a time. Defaults: 7 days for classes that write record data, 1 to 2 days for write-free classes. All six agentic classes today are write-free (help text, labels, list views, validation copy, new reports, new test classes; `writeset.py` skips test classes), so their only bad signals are reverts and human labels. "Clean" for them means "nobody reverted or complained within two days." That is honest but thin.
 
 A data signal that compares attributed changes against a release's `writes` list was considered and dropped: attribution only names a release that already writes the field, so it could never fire.
 
@@ -127,9 +131,13 @@ stateDiagram-v2
 The state is a function, not a set of transitions anyone can trigger:
 
 ```text
-since   = the later of (latest bad verdict, latest grant for this id + match hash)
+bads    = bad verdicts for this class, minus any that a later `retract` event removed
+since   = the later, by log position, of (latest of bads, latest non-revoked grant event for this id + match hash)
 counter = (N if that is a grant, else 0) + confirmed clean single-class credits after `since`
-N       = min(promote_after_clean × demote_multiplier ^ (all bad verdicts for this class), max_promote_after)
+N       = min(promote_after_clean × demote_multiplier ^ len(bads counted by id, across all match hashes),
+              max_promote_after)
+if max_idle_days is set and no confirmed release of this class landed in the last max_idle_days:
+    since = the moment the idle period was reached; counter = 0     # rule 9
 
 if counter < N                                   -> earning
 elif active manual pause OR any open suspect     -> paused
@@ -144,10 +152,10 @@ else                                             -> granted  (floor rises to hum
 3. **Promote** after N clean single-class releases since the last bad one. N defaults to 5.
 4. **Demote** on any bad verdict: counter reset, N doubles (5, 10, 20, capped at 40). A bad verdict found after the window closed still demotes.
 5. **Pause** is two independent inputs: an active manual pause, or any open suspect. Clearing one does not clear the other. A manual pause takes effect at the next lane check and needs no review. Unpausing needs an authorized person (see [who may write](#where-state-lives-and-who-may-write-it)).
-6. **A manual grant is a dated starting state,** not a permanent switch. It counts as N credits on its date; any bad verdict after that date demotes as usual. Bad verdicts before the grant still count toward N's doubling, so a granted class that fails again needs more evidence than one that never failed. Grants are edits to `policy/autonomy.yaml`, so they go through the strictest lane. Loosening is slow on purpose; tightening is instant.
+6. **A manual grant is a dated starting state,** not a permanent switch. When an edit adding a grant merges, the CI job appends a `grant` event with the class's current `match_hash`; the store stamps its time and log position. Any date typed into the YAML is ignored. The grant counts as N credits at that position; any bad verdict after that date demotes as usual. Bad verdicts before the grant still count toward N's doubling, so a granted class that fails again needs more evidence than one that never failed. Grants are edits to `policy/autonomy.yaml`, so they go through the strictest lane. Loosening is slow on purpose; tightening is instant.
 7. **Rate limit.** At most one clean credit per class per calendar day, so splitting work into many tiny releases doesn't farm a record.
 8. **Open-window cap.** A `granted` class may have at most `max_open_windows` (default 2) automatically merged releases still waiting for a verdict. Past that, the floor is `human_in_the_loop` until a window closes. Without the cap, a granted class could ship any number of releases before the first bad verdict lands.
-9. **Idle decay (optional).** A `granted` class with no release for `max_idle_days` goes back to `earning` with its current N. Off by default.
+9. **Idle decay (optional).** A class with no confirmed release for `max_idle_days` has its counter reset to 0, whatever its state, and keeps its current N. Off by default.
 
 **What N=5 does and doesn't show.** With zero failures in n trials, the exact one-sided 95% upper bound on the failure rate is 1 − 0.05^(1/n). Five clean releases rule out a failure rate above about 45%; ten, above about 26%; thirty, above about 9.5%. (The "rule of three", 3/n, overstates the bound at small n.) This mechanism does not prove a class is safe. It catches classes that fail often, pauses them without anyone having to remember to, and ties catalog growth to a record instead of an opinion.
 
@@ -173,7 +181,7 @@ classes:
   validation_error_copy: {window_days: 2, owner: sales-ops}
   new_report:            {window_days: 2, owner: revops-analytics}
   new_test_class:        {window_days: 1, owner: platform}
-grants: []                     # rule 6: [{class, by, reason, date}]
+grants: []                     # rule 6: [{class, by, reason}]; no date (the grant event's store time is used)
 ```
 
 The table holds **configuration only**. Counters and states are computed.
@@ -188,7 +196,7 @@ Validation: every key under `classes` must be a change-type id whose catalog lan
 autonomy_state(event_log, autonomy.yaml, catalog match hashes) -> {class: state, counter, N, open_windows}
 ```
 
-Durable storage holds only an **append-only event log**: deploys, verdicts, retractions, pauses, unpauses, subscriber positions. No mutable counter exists to be edited, and any past state can be rebuilt by replaying the log up to a position. That replay is the audit trail.
+Durable storage holds only an **append-only event log**: deploys, `fix_applied`, verdicts, retractions, pauses, unpauses, grants, revokes, subscriber positions. No mutable counter exists to be edited, and any past state can be rebuilt by replaying the log up to a position. That replay is the audit trail.
 
 ```json
 {"type": "verdict", "release_id": "421", "verdict": "bad", "source": "revert", "reason": "defect", "by": "verdict-job"}
@@ -204,6 +212,9 @@ Durable storage holds only an **append-only event log**: deploys, verdicts, retr
 | `pause` | anyone in the class's owner team, or the verdict job | authenticated person |
 | `unpause`, `clean` on a suspect, `retract`, revert reason `business_change` | a named approver role per class | authenticated person, and never the PR author |
 | `bad` (manual) | anyone in the owner team | authenticated person |
+| `grant`, `revoke` | a post-merge CI job on the base branch, when an edit to `grants` in `policy/autonomy.yaml` merges | its own identity; never the deploy identity. Removing a grant from the YAML appends `revoke`, which returns the class to its computed state without the grant |
+
+The store rejects any event type that a writer is not listed for above.
 
 Today the ledger reads JSON, JSONL and CSV from a folder into in-memory SQLite (`store.py`), with no store interface and no identity. This design adds `EventStore` with `append(event, identity)` and `read(since=None)`, and ships a file implementation first (identity is trusted there; it is for mock data and CI only). The production store is a choice:
 
@@ -242,11 +253,24 @@ Two known traps with the Actions schedule:
 
 ## Dependency on lane enforcement
 
-Without batch B, the effective lane is advisory, as every lane is today: `deploy.sh` takes the lane as an argument and nothing checks it. Earned autonomy needs from batch B:
+Without batch B, the effective lane is advisory, as every lane is on `main` today: `deploy.sh` takes the lane as an argument and nothing checks it. Batch B is draft PR 15. Its status against what earned autonomy needs, as of 2026-12-17:
+
+| Need | Batch B (PR 15) |
+|---|---|
+| Base-branch classifier in the PR check | Done: `release-lane.yml` on `pull_request_target`, classifier and policy from `git archive` of the base sha. Reports, doesn't block yet (its backlog item B1) |
+| A place for the floor | Not built. Shared entry point `classifier/lane-at-ref.sh` is called by both CI and `deploy.sh`; the floor can go there or in `lanecheck/` |
+| Deploys only from CI | Not built. `deploy.sh` and the apps README state that it guards against mistakes, not against whoever runs it |
+| Deployed-diff classification | Done in `deploy.sh` (working tree vs last ledger sha; unknown or `+dirty` base → empty tree, stricter) |
+| `classes`, `pr`, deploy id in the ledger record | Not built; the record holds the lane only |
+| `ledger/` in `CONTROL_PREFIXES` | Not built; out of PR 15's scope |
+
+In detail, earned autonomy needs:
 
 1. A CI lane check that runs the **base branch's** classifier and policy, so a PR can't edit `autonomy.yaml` and benefit in the same change.
 2. A combine step, `effective = stricter(classifier_lane, floor)`, in a new `lanecheck/` unit. The repo's dependency rules allow only `classifier → policy`, `evals → classifier`, `apps → ledger` (plus `demos` and `pages`); `lanecheck → classifier` and `lanecheck → ledger` are new edges that need the owner's approval and an AGENTS.md update.
 3. **Production deploys run only in CI,** from the merged base-branch sha, with org credentials no agent can read. A check inside `deploy.sh` is not enforcement: the agent runs that script from a working tree it can edit, with sf CLI credentials it holds, and could skip the check or call `sf project deploy start` directly, in which case nothing is recorded at all. The CI deploy job classifies the deployed diff, refuses a lane looser than the effective lane, and passes `classes`, `effective_lane`, `pr` and the Salesforce deploy id to `record_deploy.py`. `deploy.sh` stays as a convenience for people and for the demo org.
+
+   The floor can rise between merge and deploy (a bad verdict lands, the open-window cap is hit, or two agentic PRs end up in one deploy). Then the deploy job does not fail or skip silently: it waits on a GitHub environment approval by a person in the class's owner team, and the approval is recorded as the deploy's effective lane `human_in_the_loop`. Deploy jobs run one at a time (a CI concurrency group), and the open-window count is read inside that serialized job, so two deploys can't both see one free window.
 4. The one-PR, one-class rule for `agentic` deploys.
 5. `release-pipeline/lanecheck/` and `release-pipeline/ledger/` (at least `autonomy.py`, `verdicts.py` and the store) added to `CONTROL_PREFIXES` in `classifier/sfdx.py`. `policy/` is already there; neither of these is.
 
@@ -292,7 +316,7 @@ A per-class manual kill switch would give most of today's safety for a fraction 
 | Someone will label releases and approve unpauses | **Untested.** Nothing works without it |
 | CDC three-day retention covers scheduler gaps | Established (Salesforce docs, linked above) |
 | Agentic release volume is high enough for any class to earn | **Untested.** No real volume data; the demo org has a handful of releases |
-| Batch B can run the base branch's classifier in a PR job | Likely (standard pattern), not tried in this repo |
+| Batch B can run the base branch's classifier in a PR job | Built in draft PR 15, not merged yet |
 | Hash-based revert detection catches real reverts | Likely for whole-file reverts; partial reverts are missed |
 
 ## Build plan
