@@ -1,6 +1,6 @@
 # Salesforce org (quote-to-cash demo)
 
-← [Project README](../../../README.md) · Related: [ledger](../../ledger/README.md) receives each release · [classifier](../../classifier/README.md) should decide the lane
+← [Project README](../../../README.md) · Related: [ledger](../../ledger/README.md) receives each release · [classifier](../../classifier/README.md) should decide the lane · Coding agents: [AGENTS.md](AGENTS.md)
 
 **What it is:** the app the pipeline deploys. A small SFDX project: Quote discount fields,
 a `QuoteTrigger` that calls `QuoteDiscountPolicy`, a permission set, and change events on Quote.

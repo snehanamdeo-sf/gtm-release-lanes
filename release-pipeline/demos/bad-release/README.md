@@ -1,6 +1,6 @@
 # Bad-release demo
 
-← [Project README](../../../README.md) · Related: uses [apps/salesforce-org](../../apps/salesforce-org/README.md), [ledger](../../ledger/README.md), [classifier](../../classifier/README.md)
+← [Project README](../../../README.md) · Related: uses [apps/salesforce-org](../../apps/salesforce-org/README.md), [ledger](../../ledger/README.md), [classifier](../../classifier/README.md) · Coding agents: [AGENTS.md](AGENTS.md)
 
 **One line:** ship a trigger that quietly rewrites discounts, then ask the ledger exactly which quotes it touched and which ones are safe to put back.
 

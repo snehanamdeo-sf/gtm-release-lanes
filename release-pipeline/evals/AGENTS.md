@@ -1,5 +1,7 @@
 # Agent notes: evals
 
+Repo-wide rules: [root AGENTS.md](../../AGENTS.md).
+
 Read [README.md](README.md) for the metrics and splits.
 
 - **Test:** `cd release-pipeline/evals && pytest -q` (4 tests); gate: `python -m evals --split dev --max-under 0.10; echo $?` (0 = pass)
@@ -10,3 +12,4 @@ Read [README.md](README.md) for the metrics and splits.
 - `dataset/dataset.jsonl` is generated. Edit `dataset/cases/*.yaml`, then run `python dataset/build.py` (`--check` to validate only).
 - `naive_lane` is computed by `naive_baseline.py`. Don't hand-edit it.
 - Update the results table in README.md when the numbers move.
+- **Interface reference:** [README.md#interface-reference](README.md#interface-reference). Change a flag, exit code, output shape or schema and you update it in the same commit.

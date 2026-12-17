@@ -18,7 +18,7 @@ flowchart LR
 
 ## Status at a glance
 
-| Part | Works today | Not built or not proven |
+| Part | Works | Not built or not proven |
 |---|---|---|
 | Lanes and rules (`policy/`) | 3 lanes, object risk tiers, 13 change types, 18 guards | |
 | Classifier (`classifier/`) | Diff to lane, offline, 51 tests | LLM reviewer never run against the live API |
@@ -29,8 +29,8 @@ flowchart LR
 | Demo (`demos/bad-release/`) | Offline run in about 2 seconds | Live run untested |
 | Site (`pages/`) | Built and deployed by CI | |
 
-Eval numbers today (rules only): dev split 2.3% under-classified (3 of 129), holdout 10.7% (6 of 56).
-Holdout over-classification is 21.4% (12). Source: `python -m evals --split dev|holdout`.
+Eval results (rules only): dev split 2.3% under-classified (3 of 129), holdout 10.7% (6 of 56).
+Holdout over-classification is 21.4% (12). Reproduce with `python -m evals --split dev` and `--split holdout`.
 
 ## Set up
 
@@ -117,7 +117,7 @@ classifier instead of being skipped.
 **Does:** reads a `git diff` of Salesforce source and returns a lane, with the rule behind each
 file's lane. [README](release-pipeline/classifier/README.md) · [interface reference](release-pipeline/classifier/README.md#interface-reference)
 
-**Fits:** the first step after a PR is opened. Today you run it by hand; nothing in CI acts on its
+**Fits:** the first step after a PR is opened. It runs by hand; nothing in CI acts on its
 answer yet.
 
 ```bash
@@ -134,7 +134,7 @@ git diff main...HEAD | python -m classifier --llm    # needs pip install -e './c
 - The riskiest file sets the lane for the whole change.
 - Anything the parser can't read gets a stricter lane, never skipped.
 
-**Limits (reproduced on main, 2026-12-17):** `delete [SELECT ...]`, `merge a b;` and
+**Limits:** `delete [SELECT ...]`, `merge a b;` and
 `Database.merge(...)` get `human_in_the_loop` instead of `ai_assisted`. A trigger edit that doesn't
 touch the `trigger X on Object` line loses its object. A `diff --cc` section after a `diff --git`
 section is dropped, and `git diff` with mnemonic or no prefixes breaks pipeline-file detection.
@@ -153,8 +153,8 @@ change put in a looser lane than it needs) and the over-classification rate (ext
   reviewer time, so it is reported.
 - Cases split 70/30 into dev and holdout by a hash of their id. Rules are tuned only on dev misses.
   Holdout misses are never read, so holdout stays the honest number.
-- CI gates on dev, not holdout: gating on holdout would push someone to read its misses. Decided by
-  Sneha, 2026-12-10.
+- CI gates on dev, not holdout: gating on holdout would push someone to read its misses and turn it
+  into tuning data.
 - A naive path-only baseline is printed next to the result (37% under on dev), so the rules have
   something to beat.
 
@@ -193,11 +193,11 @@ python -m release_ledger report 418       # what-changed, fix-plan, fingerprint,
 Flows are not parsed yet). `writeset.is_test` treats a class with `@isTest` in a comment as a test
 and drops its writes. Never run against a live org.
 
-**Where its state lives today:** plain files, not a database. `deploys.json`, `record_changes.jsonl`
+**Where its state lives:** plain files, not a database. `deploys.json`, `record_changes.jsonl`
 (appended by the subscriber) and `snapshots.csv` sit in `ledger/mock_data/` (committed, a fixed story
 the tests assert on) or `ledger/live_data/` (gitignored, real org data). Each command loads them into
 an in-memory SQLite database, queries it and throws it away. That works for one machine and one org.
-See [Design notes](#design-notes-proposed-not-built) for what changes when it has to be shared.
+See [Shared ledger storage](#shared-ledger-storage) for what changes when it has to be shared.
 
 ### Salesforce app: the thing being deployed
 
@@ -254,38 +254,37 @@ Vercel is an optional second host for preview URLs.
 
 Nothing secret goes in the repo. Deals, quotes and people in the data are invented.
 
-## Design notes (proposed, not built)
+## Roadmap (not built)
 
-These are directions under discussion. None is built, and Sneha decides before any of them lands.
+### Lane enforcement
 
-### 1. Enforce the lane
+The classifier's lane is reported but not yet enforced. The planned design: a CI job classifies each
+pull request with the **base branch's** classifier and policy, so a change cannot loosen the rules
+that judge it, and posts the lane as a status check. `deploy.sh` refuses a lane looser than the
+classifier's. The two items below depend on this.
 
-Today the lane is printed and then ignored. The proposal: a CI job classifies each PR with the
-**base branch's** classifier and policy (so a PR can't loosen the rules that judge it) and posts the
-lane as a check. `deploy.sh` refuses a lane looser than the classifier's. Everything below depends on
-this.
+### Shared ledger storage
 
-### 2. Where the ledger should live once it is shared
-
-Flat files work for one person and one org. They don't survive across CI runs or machines, and the
-change-event subscriber needs a host that stays up.
+Flat files work for one machine and one org. They are not shared across CI runs or hosts, and the
+change-event subscriber needs a long-running host.
 
 | Option | Good for | Cost |
 |---|---|---|
-| Files + in-memory SQLite (today) | local work, tests, the offline demo | not shared; one writer |
+| Files + in-memory SQLite (current) | local work, tests, the offline demo | not shared; one writer |
 | SQLite file | one long-running host | still one machine |
-| Hosted Postgres | shared, queryable, concurrent writers | a service and a secret to run |
-| Warehouse table (DuckDB locally, Snowflake or BigQuery) | joining with finance data; the ledger README's current plan | heavier; not built for appends from a listener |
+| Hosted Postgres | shared, queryable, concurrent writers | a service and a credential to run |
+| Warehouse table (DuckDB locally, Snowflake or BigQuery) | joining with finance data | heavier; poorly suited to appends from a listener |
 | Salesforce custom objects | no new infrastructure | the audit trail lives inside the system it audits |
-| Append-only files in git | history and review for free | awkward to query, merge conflicts on busy days |
+| Append-only files in git | history and review for free | hard to query; merge conflicts on busy days |
 
-Judgment: keep files and SQLite for tests and the demo, and add one database for live use behind a
-small store interface. That interface does not exist yet: `store.load()` reads the files directly.
-Postgres versus a warehouse is open.
+Planned direction: keep files and in-memory SQLite for tests and the demo, and add one database for
+live use behind a small store interface. The interface does not exist yet (`store.load()` reads the
+files directly), and the choice between Postgres and a warehouse is open.
 
-### 3. Earned autonomy
+### Earned autonomy
 
-The ledger already knows which releases were bad. The proposal is to feed that back into the lanes:
+The ledger records which releases needed a data fix. Feeding that back into the lanes would let a
+change class earn or lose the `agentic` lane based on its record:
 
 ```mermaid
 flowchart LR
@@ -299,20 +298,19 @@ flowchart LR
 ```
 
 A change class starts with no automatic merges, earns `agentic` after a run of clean releases, and
-loses it as soon as one of its releases needs a data fix. The idea follows Red Hat's "earned
-autonomy" write-up (December 2026). It needs lane enforcement first, and a definition of "bad
-release" that the ledger can compute.
+loses it when one of its releases needs a data fix. This needs lane enforcement first, and a
+definition of a bad release that the ledger can compute.
 
-## Picking this up
+## Contributing
 
 1. Run the setup and checks above. All of them work offline.
-2. Read [`AGENTS.md`](AGENTS.md). Its rules apply to people too: evaluate a change before making it,
-   one unit per commit, CI green at each commit, docs updated with the code.
-3. Pick a unit, then read its README and AGENTS.md. Each AGENTS.md has the exact test command.
-4. Good first changes: a new labeled case in `evals/dataset/` for a change type you know; a guard in
+2. Pick a unit and read its README. Each unit's tests run on their own; the commands are in its README.
+3. Good first changes: a labeled case in `evals/dataset/` for a change type you know, or a guard in
    `policy/change_catalog.yaml` for one of the classifier limits above, with a test.
-5. Anything structural (a new unit, a new storage backend, enforcement) starts as a written proposal:
-   the strongest case for it, the strongest case against, and when it fails.
+4. Before a structural change (a new unit, a storage backend, enforcement), open an issue that states
+   the strongest case for it, the strongest case against it, and when it would fail.
+
+Coding agents: start at [`AGENTS.md`](AGENTS.md).
 
 ## License
 

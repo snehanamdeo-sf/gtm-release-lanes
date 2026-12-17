@@ -1,6 +1,6 @@
 # Evals
 
-← [Project README](../../README.md) · Related: [classifier](../classifier/README.md) is what it scores · [dataset](dataset/README.md) · [pages](../pages/README.md) shows its numbers
+← [Project README](../../README.md) · Related: [classifier](../classifier/README.md) is what it scores · [dataset](dataset/README.md) · [pages](../pages/README.md) shows its numbers · Coding agents: [AGENTS.md](AGENTS.md)
 
 **Question it answers:** how often does the classifier put a risky change in a lane that is too loose?
 
@@ -69,7 +69,7 @@ interval of roughly 5% to 22%. So dev carries the gate and holdout is watched as
 | `--max-under` | exit 1 when the under-classification rate is above this, e.g. `0.10` |
 | `--json` | also write the summary as JSON to this file (read by `pages/build.py`) |
 | `--llm` | add the Claude reviewer; costs API calls |
-| `--show-holdout-misses` | for a human labeler only. Agents must not use it |
+| `--show-holdout-misses` | list holdout misses too; for labeling only, since reading them turns holdout into tuning data |
 
 | Exit | When |
 |---|---|

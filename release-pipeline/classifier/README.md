@@ -1,6 +1,6 @@
 # Classifier
 
-← [Project README](../../README.md) · Related: [policy](../policy/README.md) is its rules · [evals](../evals/README.md) measures it
+← [Project README](../../README.md) · Related: [policy](../policy/README.md) is its rules · [evals](../evals/README.md) measures it · Coding agents: [AGENTS.md](AGENTS.md)
 
 **Question it answers:** which lane does this change need?
 
@@ -104,7 +104,7 @@ JSON output (`ClassificationResult.to_dict()` in `engine.py`):
 
 `lane` is the one to act on. `llm_lane` is `null` when the reviewer was off or had no opinion.
 
-## Known gaps (judgment, not measured yet)
+## Known gaps
 
 - The LLM path is unit-tested with a fake client but **not yet run against the live API** or measured on the eval set.
 - Labels lean strict (about half are `ai_assisted`), so over-classification matters as much as under.

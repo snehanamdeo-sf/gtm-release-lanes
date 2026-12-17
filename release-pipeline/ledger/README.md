@@ -1,6 +1,6 @@
 # Release ledger
 
-← [Project README](../../README.md) · Related: [deploy.sh](../apps/salesforce-org/README.md#interface-reference) records releases here · [demo](../demos/bad-release/README.md) runs the whole loop
+← [Project README](../../README.md) · Related: [deploy.sh](../apps/salesforce-org/README.md#interface-reference) records releases here · [demo](../demos/bad-release/README.md) runs the whole loop · Coding agents: [AGENTS.md](AGENTS.md)
 
 **The question it answers:** which records did release 418 change, and what were they before?
 

@@ -1,6 +1,6 @@
 # Policy
 
-← [Project README](../../README.md) · Related: [classifier](../classifier/README.md) reads it · [evals](../evals/README.md) gates changes to it
+← [Project README](../../README.md) · Related: [classifier](../classifier/README.md) reads it · [evals](../evals/README.md) gates changes to it · Coding agents: [AGENTS.md](AGENTS.md)
 
 **What it is:** the rules that decide a change's lane, as YAML. No code lives here.
 The [classifier](../classifier/) loads these files and fails loudly if they don't validate.
