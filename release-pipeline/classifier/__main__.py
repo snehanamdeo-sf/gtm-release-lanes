@@ -35,6 +35,8 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(result.to_dict(), indent=2))
     else:
         print(f"LANE: {result.lane}   (rules: {result.rules_lane}, llm: {result.llm_lane or '-'})")
+        if result.llm_failed:  # don't let a failed review read like an agreeing one
+            print(f"WARNING: --llm review failed ({result.llm_status}); this lane is rules-only")
         for r in result.reasons:
             print(f"  - {r}")
     return 0

@@ -20,7 +20,7 @@ pip install -e './classifier[dev]'          # [llm] adds the Claude reviewer. Ed
 git diff main...HEAD | python -m classifier          # classify your own branch
 git diff main...HEAD | python -m classifier --json   # machine-readable
 git diff main...HEAD | python -m classifier --llm    # needs the [llm] extra and ANTHROPIC_API_KEY
-(cd classifier && pytest -q)                          # 51 tests
+(cd classifier && pytest -q)                          # 102 tests
 ```
 
 Example:
@@ -94,6 +94,8 @@ JSON output (`ClassificationResult.to_dict()` in `engine.py`):
   "rules_lane": "ai_assisted",
   "llm_lane": null,
   "escalated_by_llm": false,
+  "llm_status": null,
+  "llm_failed": false,
   "reasons": ["<path>: guard financial_object_logic: ..."],
   "files": [
     {"path": "...", "type": "CustomField", "object": "Quote", "tier": "financial",
@@ -102,12 +104,14 @@ JSON output (`ClassificationResult.to_dict()` in `engine.py`):
 }
 ```
 
-`lane` is the one to act on. `llm_lane` is `null` when the reviewer was off or had no opinion.
+`lane` is the one to act on. `llm_lane` is `null` when the reviewer was off or had no opinion. `llm_status` is `null` without `--llm`, else `ok`, `error`, `refusal`, `unparseable` or `bad_lane`. `llm_failed` is true when a review was asked for and gave no lane, so the result is rules-only; text output then adds a `WARNING: --llm review failed (...)` line.
 
 ## Known gaps
 
 - The LLM path is unit-tested with a fake client but **not yet run against the live API** or measured on the eval set.
 - Labels lean strict (about half are `ai_assisted`), so over-classification matters as much as under.
 - The flow object falls back to the flow name (`Opportunity_*`) when no `<object>` is in the changed lines.
-- `is_test` relies on `@isTest` in the changed lines or a name ending in `Test`.
+- `is_test` needs `@isTest` on the class declaration in the added lines. A name ending in `Test` or `@isTest` in a comment can only make a change stricter.
+- A trigger's object comes from its `trigger X on Object` line, found in the changed lines, the context lines or the hunk header. When the diff shows none of them, the trigger takes the strictest lane (`trigger_object_unknown`).
+- Paths: the parser reads git's default, mnemonic (`i/` `w/` `c/` `o/`), `--no-index` and `--no-prefix` forms, and merge `diff --cc` sections. Any other prefix, or a header that doesn't match its `---`/`+++` lines, makes that file `unparsed` (strictest lane). A `git diff --relative` path such as `lanes.yaml` can't be told apart from a repo-root file, so pipe a full-repo diff.
 - Apex is matched by regex on changed lines, so a call into a helper that writes Quotes is invisible.

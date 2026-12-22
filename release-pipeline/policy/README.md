@@ -9,7 +9,7 @@ The [classifier](../classifier/) loads these files and fails loudly if they don'
 |---|---|
 | [`lanes.yaml`](lanes.yaml) | The 3 lanes, least to most strict, with their gates and rollback. Order matters |
 | [`objects.yaml`](objects.yaml) | Object risk tiers: `financial` (quote-to-cash), `sensitive` (access, identity) |
-| [`change_catalog.yaml`](change_catalog.yaml) | 13 change types, 18 guards, 3 escalators |
+| [`change_catalog.yaml`](change_catalog.yaml) | 13 change types, 20 guards, 3 escalators |
 
 ```mermaid
 flowchart TD
@@ -26,7 +26,7 @@ flowchart TD
 ## Changing policy
 
 - A change here is itself a strict-lane change: the classifier tags `release-pipeline/policy/`, `classifier/`, `evals/`, `apps/salesforce-org/scripts/` and `.github/` as `PipelineConfig`.
-- After any edit, run the eval gate: `python -m evals --split dev --max-under 0.10` from `release-pipeline/`.
+- After any edit, run the eval gate: `python -m evals --split dev --max-under 0.05` from `release-pipeline/`.
 - Tune rules only on misses from `--split dev`. Never read holdout misses.
 
 ## Interface reference
@@ -51,6 +51,6 @@ The classifier validates these files with pydantic (`classifier/policy.py`). A f
 | `change_types[]` | `{id, lane, why, match}` | first match sets the base lane |
 | `guards[]` | `{id, lane, why, match}` | every match applies; can only raise |
 | `escalators[]` | `{id, why, when, raise_by, min_lane, threshold}` | whole-diff checks; `when` is `test_and_logic_together`, `assertions_removed` or `file_count_over` |
-| `match` | all keys optional, all must hold | `types`, `change` (`added`/`modified`/`deleted`), `object_tier`, `only_elements`, `any_elements`, `text_matches` (regex on changed lines), `is_test` |
+| `match` | all keys optional, all must hold | `types`, `change` (`added`/`modified`/`deleted`), `object_tier`, `only_elements`, `any_elements`, `text_matches` (regex on the path and changed lines), `is_test`, `object_unknown` (a trigger whose object the diff doesn't show) |
 
 **`objects.yaml`**: `tiers: {financial: [objects], sensitive: [objects]}`. Any other object is `standard`.

@@ -38,6 +38,8 @@ def _matches(m: Match, fc: FileChange, comp: Component, tier: str) -> bool:
         return False
     if m.is_test is not None and comp.is_test != m.is_test:
         return False
+    if m.object_unknown is not None and comp.object_unknown != m.object_unknown:
+        return False
     elements = fc.changed_elements()
     if m.only_elements is not None and (not elements or not elements <= set(m.only_elements)):
         return False

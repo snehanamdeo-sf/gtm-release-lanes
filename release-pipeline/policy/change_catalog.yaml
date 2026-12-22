@@ -14,6 +14,7 @@
 #   any_elements   at least one changed XML element is in this list
 #   text_matches   regex searched in added and removed lines
 #   is_test        true/false (Apex test classes)
+#   object_unknown true when the diff never shows which object a trigger is on
 version: 1
 
 change_types:
@@ -116,8 +117,13 @@ guards:
 
   - id: data_delete
     lane: ai_assisted
-    why: Code or automation that deletes records. Data does not roll back.
-    match: {text_matches: '(\bdelete\s+\w|Database\.delete|<recordDeletes>|\bhardDelete|emptyRecycleBin)'}
+    why: Code or automation that deletes or merges records. A merge deletes the losing records. Data does not roll back.
+    match: {text_matches: '(\bdelete\s+\w|\bdelete\s*[\[(]|Database\.(delete|merge)\b|\bmerge\s+[\w.\[\]()]+\s+[\w\s.\[\](){}<>,]*;|<recordDeletes>|\bhardDelete|emptyRecycleBin)'}
+
+  - id: trigger_object_unknown
+    lane: ai_assisted
+    why: The diff never shows which object this trigger runs on, so it may be a quote-to-cash object. Fail closed.
+    match: {types: [ApexTrigger], object_unknown: true}
 
   - id: anonymous_apex
     lane: ai_assisted

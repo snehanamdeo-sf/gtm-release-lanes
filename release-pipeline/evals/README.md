@@ -8,7 +8,7 @@
 |---|---|
 | Input | labeled cases: [`seed/`](seed/) (14 YAML) and [`dataset/dataset.jsonl`](dataset/) (171) |
 | Output | a Markdown report: under- and over-classification rate, misses by tag, naive baseline |
-| Gate | CI runs `--split dev --max-under 0.10`: exits 1 when more than 10% of dev cases land in a looser lane than labeled. Holdout is printed as a rate and never blocks |
+| Gate | CI runs `--split dev --max-under 0.05`: exits 1 when more than 5% of dev cases land in a looser lane than labeled. Holdout is printed as a rate and never blocks |
 | Depends on | [`../classifier/`](../classifier/) |
 
 ```mermaid
@@ -30,9 +30,9 @@ pip install -e './classifier' -e './evals[dev]'
 python -m evals                     # all cases
 python -m evals --split holdout     # the honest number (rate only; misses stay hidden)
 python -m evals --split dev         # the only split you may tune rules on
-python -m evals --split dev --max-under 0.10    # the CI gate
+python -m evals --split dev --max-under 0.05    # the CI gate
 python -m evals --json out.json     # summary as JSON
-(cd evals && pytest -q)             # 4 tests
+(cd evals && pytest -q)             # 5 tests
 ```
 
 Under-classification is the safety metric: a risky change skips its gates. Over-classification only costs reviewer time, so it is reported, not gated.
@@ -45,7 +45,7 @@ Cases are split 70/30 by a hash of their id. Rules were tuned by reading misses 
 | Split | Cases | Under-classification | Over-classification | Naive path baseline, under |
 |---|---|---|---|---|
 | dev | 129 | 2.3% (3) | 12.4% (16) | 37.2% |
-| **holdout** | 56 | **10.7% (6)** | 21.4% (12) | 41.1% |
+| **holdout** | 56 | **10.7% (6)** | 23.2% (13) | 41.1% |
 
 Before tuning, the same rules scored 25.4% under on the dataset. What closed the gap: the pipeline's own files
 (policy, CODEOWNERS, CI, `.forceignore`) as strict; CPQ record data under `data/cpq/<Object>/`; money words in
@@ -66,9 +66,9 @@ interval of roughly 5% to 22%. So dev carries the gate and holdout is watched as
 |---|---|
 | `paths` | case files or folders; default `seed/` plus `dataset/dataset.jsonl` |
 | `--split` | `dev` (tune on it), `holdout` (rate only), `all` (default) |
-| `--max-under` | exit 1 when the under-classification rate is above this, e.g. `0.10` |
+| `--max-under` | exit 1 when the under-classification rate is above this, e.g. `0.05` |
 | `--json` | also write the summary as JSON to this file (read by `pages/build.py`) |
-| `--llm` | add the Claude reviewer; costs API calls |
+| `--llm` | add the Claude reviewer; costs API calls. The report counts reviews that failed (error, refusal, bad answer); those cases are scored rules-only |
 | `--show-holdout-misses` | list holdout misses too; for labeling only, since reading them turns holdout into tuning data |
 
 | Exit | When |

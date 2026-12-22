@@ -4,7 +4,7 @@ Repo-wide rules: [root AGENTS.md](../../AGENTS.md).
 
 Read [README.md](README.md) for the metrics and splits.
 
-- **Test:** `cd release-pipeline/evals && pytest -q` (4 tests); gate: `python -m evals --split dev --max-under 0.10; echo $?` (0 = pass)
+- **Test:** `cd release-pipeline/evals && pytest -q` (5 tests); gate: `python -m evals --split dev --max-under 0.05; echo $?` (0 = pass)
 - CI gates on the dev split only. Holdout is reported as a rate and never blocks, so nobody has a reason to look at its misses.
 - **Never read `--split holdout` misses** to tune rules or labels. Holdout is the honest number; looking at it spoils it.
 - The report lists dev misses only and shows holdout as a rate. `--show-holdout-misses` is for a human labeler; never pass it.

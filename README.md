@@ -20,17 +20,17 @@ flowchart LR
 
 | Part | Works | Not built or not proven |
 |---|---|---|
-| Lanes and rules (`policy/`) | 3 lanes, object risk tiers, 13 change types, 18 guards | |
-| Classifier (`classifier/`) | Diff to lane, offline, 51 tests | LLM reviewer never run against the live API |
-| Evals (`evals/`) | 185 labeled diffs; CI blocks when over 10% of dev cases land too loose | |
+| Lanes and rules (`policy/`) | 3 lanes, object risk tiers, 13 change types, 20 guards | |
+| Classifier (`classifier/`) | Diff to lane, offline, 102 tests | LLM reviewer never run against the live API |
+| Evals (`evals/`) | 185 labeled diffs; CI blocks when over 5% of dev cases land too loose | |
 | Lane enforcement | | Nothing checks the lane in CI, and `deploy.sh` accepts any lane it is given |
-| Ledger (`ledger/`) | Attribution, fix plan and fingerprints on mock data and recorded events, 31 tests | Never run against a live org |
+| Ledger (`ledger/`) | Attribution, fix plan and fingerprints on mock data and recorded events, 37 tests | Never run against a live org |
 | Salesforce app (`apps/salesforce-org/`) | Source converts in CI | Never deployed to a real org |
 | Demo (`demos/bad-release/`) | Offline run in about 2 seconds | Live run untested |
 | Site (`pages/`) | Built and deployed by CI | |
 
 Eval results (rules only): dev split 2.3% under-classified (3 of 129), holdout 10.7% (6 of 56).
-Holdout over-classification is 21.4% (12). Reproduce with `python -m evals --split dev` and `--split holdout`.
+Holdout over-classification is 23.2% (13). Reproduce with `python -m evals --split dev` and `--split holdout`.
 
 ## Set up
 
@@ -49,11 +49,11 @@ Install editable (`-e`). The classifier reads `policy/` from `../policy` relativ
 Check everything works without a Salesforce org or an API key:
 
 ```bash
-(cd classifier && pytest -q)                      # 51 tests
-(cd evals && pytest -q)                           # 4 tests
-(cd ledger && python -m pytest -q)                # 31 tests, includes the offline demo
+(cd classifier && pytest -q)                      # 102 tests
+(cd evals && pytest -q)                           # 5 tests
+(cd ledger && python -m pytest -q)                # 37 tests, includes the offline demo
 python -m pytest -q pages/tests                   # 6 tests
-python -m evals --split dev --max-under 0.10; echo $?    # the CI gate, 0 = pass
+python -m evals --split dev --max-under 0.05; echo $?    # the CI gate, 0 = pass
 bash demos/bad-release/run_offline.sh             # the whole loop on recorded data
 ```
 
@@ -134,10 +134,10 @@ git diff main...HEAD | python -m classifier --llm    # needs pip install -e './c
 - The riskiest file sets the lane for the whole change.
 - Anything the parser can't read gets a stricter lane, never skipped.
 
-**Limits:** `delete [SELECT ...]`, `merge a b;` and
-`Database.merge(...)` get `human_in_the_loop` instead of `ai_assisted`. A trigger edit that doesn't
-touch the `trigger X on Object` line loses its object. A `diff --cc` section after a `diff --git`
-section is dropped, and `git diff` with mnemonic or no prefixes breaks pipeline-file detection.
+**Limits:** a trigger whose `trigger X on Object` line the diff never shows takes the strictest
+lane, because its object is unknown. A `git diff --relative` path such as `lanes.yaml` can't be told
+apart from a file at the repo root, so pipe a full-repo diff. Apex is matched by regex, so a write
+through a helper class is invisible.
 
 ### Evals: how often does the classifier get it wrong in the dangerous direction?
 
@@ -146,7 +146,7 @@ change put in a looser lane than it needs) and the over-classification rate (ext
 [README](release-pipeline/evals/README.md) · [interface reference](release-pipeline/evals/README.md#interface-reference)
 
 **Fits:** CI runs it on every PR that touches policy, classifier or evals, and fails when more than
-10% of dev cases come out too loose.
+5% of dev cases come out too loose.
 
 **Design decisions:**
 - Under-classification is the safety metric and the only one that gates. Over-classification costs
@@ -158,7 +158,7 @@ change put in a looser lane than it needs) and the over-classification rate (ext
 - A naive path-only baseline is printed next to the result (37% under on dev), so the rules have
   something to beat.
 
-**Limits:** the dev bar (10%) sits well above today's 2.3%, so up to 9 more dev cases could slip
+**Limits:** the dev bar (5%) sits above today's 2.3%, so up to 3 more dev cases could slip
 before CI goes red. 56 holdout cases give a wide interval (roughly 5% to 22% for 6 misses).
 
 ### Ledger: which records did release N change?
@@ -190,8 +190,8 @@ python -m release_ledger report 418       # what-changed, fix-plan, fingerprint,
 - Standard library only, so it runs anywhere Python 3.10 does.
 
 **Limits:** attribution is inference and only as good as each release's write-set (parsed from Apex;
-Flows are not parsed yet). `writeset.is_test` treats a class with `@isTest` in a comment as a test
-and drops its writes. Never run against a live org.
+Flows are not parsed yet). A production class that contains an inner `@isTest` class counts as a
+test, so its writes are dropped. Never run against a live org.
 
 **Where its state lives:** plain files, not a database. `deploys.json`, `record_changes.jsonl`
 (appended by the subscriber) and `snapshots.csv` sit in `ledger/mock_data/` (committed, a fixed story

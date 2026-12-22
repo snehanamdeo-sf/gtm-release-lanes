@@ -52,7 +52,7 @@ From `release-pipeline/`, run the tests of every unit you touched:
 (cd evals && pytest -q)
 (cd ledger && python -m pytest -q)
 python -m pytest -q pages/tests
-python -m evals --split dev --max-under 0.10; echo $?    # 0 = pass; required after any policy or classifier change
+python -m evals --split dev --max-under 0.05; echo $?    # 0 = pass; required after any policy or classifier change
 ```
 
 ## Never

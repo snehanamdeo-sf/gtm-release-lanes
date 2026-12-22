@@ -4,7 +4,7 @@ Repo-wide rules: [root AGENTS.md](../../AGENTS.md).
 
 YAML only. Read [README.md](README.md) for what each file holds.
 
-- **Test after every edit** (from `release-pipeline/`): `(cd classifier && pytest -q) && python -m evals --split dev --max-under 0.10; echo $?` (0 = pass)
+- **Test after every edit** (from `release-pipeline/`): `(cd classifier && pytest -q) && python -m evals --split dev --max-under 0.05; echo $?` (0 = pass)
 - **Never** make a lane looser to fix an over-classification without the owner's approval. Looser lanes skip human review.
 - **Never** make `agentic` reachable by default. It needs a positive `change_types` match.
 - Lane order in `lanes.yaml` is the strictness order. Don't reorder or rename lane ids: the ledger and dataset use them.

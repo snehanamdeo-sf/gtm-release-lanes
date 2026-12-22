@@ -1,9 +1,10 @@
 import json
 from pathlib import Path
 
+import pytest
 from release_ledger.record_deploy import record
 from release_ledger.store import load
-from release_ledger.writeset import apex_writes, source_writes
+from release_ledger.writeset import apex_writes, is_test, source_writes
 
 FORCE_APP = Path(__file__).resolve().parents[2] / "apps" / "salesforce-org" / "force-app"
 
@@ -11,6 +12,24 @@ FORCE_APP = Path(__file__).resolve().parents[2] / "apps" / "salesforce-org" / "f
 def test_reads_the_real_discount_policy():
     classes = FORCE_APP / "main/default/classes"
     assert source_writes(classes.glob("*.cls")) == ["Quote.Discount__c"]  # test class skipped
+
+
+@pytest.mark.parametrize("src", [
+    "// see @isTest helpers\npublic class QuotePolicy { void go(Quote q){ q.Discount__c = 10; } }",
+    "/* @isTest\n private class Fake */\npublic class QuotePolicy {}",
+    "public class QuotePolicy { String s = '@isTest private class X'; }",
+    "// don't @isTest here\npublic class QuotePolicy { String s = 'it''s'; }",
+])
+def test_istest_in_comment_or_string_is_not_a_test(src):
+    assert is_test(src) is False  # else the class is skipped and its writes go unrecorded
+
+
+@pytest.mark.parametrize("src", [
+    "@isTest\nprivate class QuotePolicyTest {}",
+    "@IsTest(SeeAllData=false) public with sharing class QuotePolicyTest {}",
+])
+def test_real_test_class_is_a_test(src):
+    assert is_test(src) is True
 
 
 def test_assignment_patterns():
