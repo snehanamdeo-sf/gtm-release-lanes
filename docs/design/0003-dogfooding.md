@@ -13,7 +13,7 @@ its own changes through the lanes it defines, which would test the design on rea
 
 The classifier and policy describe Salesforce source: Apex, objects, flows, permission sets. This
 repository is mostly Python, YAML, Markdown and workflow files. Running today's classifier on its own
-diffs shows what happens (main at `6536adc`):
+diffs shows what happens (main at `6536adc`; the same output on `ffbed80`, after the classifier fixes in PR 17):
 
 ```text
 $ git diff 3f5fedf 6536adc | python -m classifier

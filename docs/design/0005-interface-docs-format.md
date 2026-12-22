@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Proposed.** Implemented by the README "Interface reference" sections in draft PR 14; Accepted once the owner approves it in PR 14 |
+| Status | **Accepted.** Asked for by the decision owner on 2026-12-17 and built as the README "Interface reference" sections in PR 14 (merged) |
 | Related | [index](README.md) |
 | Decision owner | Sneha |
 

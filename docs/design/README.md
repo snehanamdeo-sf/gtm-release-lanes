@@ -10,7 +10,7 @@ open. A record keeps the reasoning in the repository so it does not have to be r
 | 0002 | [Ledger storage](0002-ledger-storage.md) | Proposed, not built |
 | 0003 | [Run the lanes on this repository's own PRs](0003-dogfooding.md) | Proposed, not decided |
 | 0004 | [Lane taxonomy by runtime impact](0004-lane-taxonomy-by-runtime-impact.md) | Open question |
-| 0005 | [Interface documentation format](0005-interface-docs-format.md) | Proposed; awaiting owner approval in PR 14 |
+| 0005 | [Interface documentation format](0005-interface-docs-format.md) | Accepted (PR 14) |
 
 Larger designs that belong to one unit live in that unit and are listed here too:
 
