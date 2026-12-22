@@ -7,7 +7,7 @@ put back.
 
 ```mermaid
 flowchart LR
-  A["Agent or engineer<br/>opens a PR"] --> C["classifier<br/>which lane?"]
+  A["Agent or engineer<br/>opens a PR"] --> C["classifier<br/>which lane?<br/>(release-lane check)"]
   C --> G["lane gates (not built)<br/>auto-merge / approve / human-led"]
   G --> D["deploy<br/>apps/salesforce-org"]
   D --> L["ledger<br/>which records changed?"]
@@ -21,9 +21,9 @@ flowchart LR
 | Part | Works | Not built or not proven |
 |---|---|---|
 | Lanes and rules (`policy/`) | 3 lanes, object risk tiers, 13 change types, 20 guards | |
-| Classifier (`classifier/`) | Diff to lane, offline, 102 tests | LLM reviewer never run against the live API |
+| Classifier (`classifier/`) | Diff to lane, offline, 108 tests | LLM reviewer never run against the live API |
 | Evals (`evals/`) | 185 labeled diffs; CI blocks when over 5% of dev cases land too loose | |
-| Lane enforcement | | Nothing checks the lane in CI, and `deploy.sh` accepts any lane it is given |
+| Lane enforcement | Each PR gets a `release-lane` check from the base branch's rules; `deploy.sh` refuses a looser lane | The check reports and does not block a merge yet |
 | Ledger (`ledger/`) | Attribution, fix plan and fingerprints on mock data and recorded events, 37 tests | Never run against a live org |
 | Salesforce app (`apps/salesforce-org/`) | Source converts in CI | Never deployed to a real org |
 | Demo (`demos/bad-release/`) | Offline run in about 2 seconds | Live run untested |
@@ -49,7 +49,7 @@ Install editable (`-e`). The classifier reads `policy/` from `../policy` relativ
 Check everything works without a Salesforce org or an API key:
 
 ```bash
-(cd classifier && pytest -q)                      # 102 tests
+(cd classifier && pytest -q)                      # 108 tests
 (cd evals && pytest -q)                           # 5 tests
 (cd ledger && python -m pytest -q)                # 37 tests, includes the offline demo
 python -m pytest -q pages/tests                   # 6 tests
@@ -76,6 +76,7 @@ gtm-release-lanes/
 
 Dependencies point one way: `classifier → policy`, `evals → classifier`, `apps → ledger`,
 `demos → apps + ledger + classifier`, `pages → evals`. Nothing imports a demo.
+`apps/salesforce-org/scripts/deploy.sh` also runs `classifier/lane-at-ref.sh` as a script (no import).
 
 ## The three lanes
 
@@ -117,8 +118,9 @@ classifier instead of being skipped.
 **Does:** reads a `git diff` of Salesforce source and returns a lane, with the rule behind each
 file's lane. [README](release-pipeline/classifier/README.md) · [interface reference](release-pipeline/classifier/README.md#interface-reference)
 
-**Fits:** the first step after a PR is opened. It runs by hand; nothing in CI acts on its
-answer yet.
+**Fits:** the first step after a PR is opened. The `release-lane` check runs it on every PR with the
+**base branch's** classifier and policy (`classifier/lane-at-ref.sh`), so a PR can't loosen the rules
+that judge it, and posts the lane on the PR. Nothing blocks a merge on that lane yet.
 
 ```bash
 git diff main...HEAD | python -m classifier          # lane + reasons
@@ -212,8 +214,9 @@ release in the ledger.
 something real to fire on. Settings deploy first because Quotes must be turned on before Quote fields
 deploy.
 
-**Limits:** never deployed to a real org; CI only checks that the source converts. `deploy.sh` takes
-the lane as a free argument (default `human_in_the_loop`) and does not check it against the classifier.
+**Limits:** never deployed to a real org; CI only checks that the source converts. `deploy.sh` checks
+the lane against `origin/main`'s classifier before touching the org and refuses a looser one, but
+whoever runs it can edit it, so it guards against mistakes rather than enforcing.
 
 ### Bad-release demo: the whole loop in one script
 
@@ -258,10 +261,11 @@ Nothing secret goes in the repo. Deals, quotes and people in the data are invent
 
 ### Lane enforcement
 
-The classifier's lane is reported but not yet enforced. The planned design: a CI job classifies each
-pull request with the **base branch's** classifier and policy, so a change cannot loosen the rules
-that judge it, and posts the lane as a status check. `deploy.sh` refuses a lane looser than the
-classifier's. The two items below depend on this.
+Built: the `release-lane` check classifies each pull request with the **base branch's** classifier
+and policy and posts the lane, and `deploy.sh` refuses a lane looser than the classifier's.
+Not built: making the lane block a merge. That needs a gate a PR can't spoof (a ruleset that
+requires this workflow, or labels set only by it) and per-lane approval rules, and production
+deploys only from CI on the merged commit. The two items below depend on this.
 
 ### Shared ledger storage
 
