@@ -1,5 +1,7 @@
 # Salesforce org (quote-to-cash demo)
 
+← [Project README](../../../README.md) · Related: [ledger](../../ledger/README.md) receives each release · [classifier](../../classifier/README.md) should decide the lane · Coding agents: [AGENTS.md](AGENTS.md)
+
 **What it is:** the app the pipeline deploys. A small SFDX project: Quote discount fields,
 a `QuoteTrigger` that calls `QuoteDiscountPolicy`, a permission set, and change events on Quote.
 
@@ -30,6 +32,23 @@ scripts/org-login.sh
 scripts/deploy.sh 500 ai_assisted "Quote-to-cash demo app"   # "" = use the classifier's lane
 sf project convert source --source-dir force-app --output-dir /tmp/mdapi   # what CI checks, no org needed
 ```
+
+## Interface reference
+
+`scripts/deploy.sh <release_id> [lane] [summary]`
+
+| Input | Default | Meaning |
+|---|---|---|
+| `release_id` | required | the ledger's id for this release |
+| `lane` | the classifier's lane | recorded in the ledger. Refused if looser than the classifier's (see [Lane check](#lane-check)); empty means the classifier's |
+| `summary` | empty | one line for `releases` |
+| `ORG` env | `gtm-release-lanes` | sf CLI org alias |
+| `LEDGER_DATA` env | `release-pipeline/ledger/live_data` | where the release is recorded; its last `sha` is the lane check's diff base |
+| `TRUSTED_REF` env | `origin/main` | commit whose classifier and policy judge the deploy (fetched first when it is `origin/*`) |
+
+Exits 1 before touching the org if the lane is looser than the classifier's, the lane check errors, or
+`force-app/` has untracked files. Exits non-zero if either deploy or any Apex test fails
+(`set -euo pipefail`); the release is then not recorded.
 
 ## What's in it
 

@@ -1,5 +1,7 @@
 # Classifier
 
+← [Project README](../../README.md) · Related: [policy](../policy/README.md) is its rules · [evals](../evals/README.md) measures it · Coding agents: [AGENTS.md](AGENTS.md)
+
 **Question it answers:** which lane does this change need?
 
 | | |
@@ -17,8 +19,8 @@ pip install -e './classifier[dev]'          # [llm] adds the Claude reviewer. Ed
 # any other install: set RELEASE_PIPELINE_POLICY_DIR or pass --policy-dir
 git diff main...HEAD | python -m classifier          # classify your own branch
 git diff main...HEAD | python -m classifier --json   # machine-readable
-git diff main...HEAD | python -m classifier --llm    # needs ANTHROPIC_API_KEY
-(cd classifier && pytest -q)                          # 56 tests
+git diff main...HEAD | python -m classifier --llm    # needs the [llm] extra and ANTHROPIC_API_KEY
+(cd classifier && pytest -q)                          # 108 tests
 ```
 
 ### Judge with trusted rules: `lane-at-ref.sh`
@@ -82,11 +84,66 @@ flowchart LR
 | `engine.py` | `max(rules, llm)`. The guardrail lives here, not in the prompt |
 | `lane-at-ref.sh` | Classifies a diff with the classifier + policy of a trusted commit; `--claimed` refuses a looser lane |
 
-## Known gaps (judgment, not measured yet)
+## Interface reference
 
+`python -m classifier [diff] [--json] [--llm] [--policy-dir DIR]`
+
+| Argument | Meaning |
+|---|---|
+| `diff` | path to a unified `git diff`, or `-` / omitted for stdin |
+| `--json` | print the result as JSON (shape below) |
+| `--llm` | add the Claude reviewer; needs the `[llm]` extra and `ANTHROPIC_API_KEY` |
+| `--policy-dir` | folder with the policy YAML; else `$RELEASE_PIPELINE_POLICY_DIR`, else `../policy` |
+
+| Exit | When |
+|---|---|
+| 0 | a lane was printed |
+| 1 | the policy failed to load or validate (traceback on stderr) |
+| 2 | bad arguments, or `--llm` without the `anthropic` package. No lane is printed |
+
+JSON output (`ClassificationResult.to_dict()` in `engine.py`):
+
+```json
+{
+  "lane": "ai_assisted",
+  "rules_lane": "ai_assisted",
+  "llm_lane": null,
+  "escalated_by_llm": false,
+  "llm_status": null,
+  "llm_failed": false,
+  "reasons": ["<path>: guard financial_object_logic: ..."],
+  "files": [
+    {"path": "...", "type": "CustomField", "object": "Quote", "tier": "financial",
+     "lane": "ai_assisted", "matched": ["..."]}
+  ]
+}
+```
+
+`lane` is the one to act on. `llm_lane` is `null` when the reviewer was off or had no opinion. `llm_status` is `null` without `--llm`, else `ok`, `error`, `refusal`, `unparseable` or `bad_lane`. `llm_failed` is true when a review was asked for and gave no lane, so the result is rules-only; text output then adds a `WARNING: --llm review failed (...)` line.
+
+`classifier/lane-at-ref.sh --trusted REF --from A[...B] [--to B] [--claimed LANE] [-- PATHSPEC...]`
+
+| Argument | Meaning |
+|---|---|
+| `--trusted` | commit whose `classifier/` and `policy/` judge the diff (`git archive`, never the working tree) |
+| `--from`, `--to` | what `git diff` compares; without `--to`, the working tree. `A...B` diffs from the merge base |
+| `--claimed` | a requested lane; exit 3 if it is looser than the classifier's |
+| `PATHSPEC` | limit the diff, repo-root relative (deploy.sh passes `release-pipeline/apps/salesforce-org/force-app`) |
+
+| Exit | When |
+|---|---|
+| 0 | JSON (same shape as above) printed on stdout |
+| 3 | `--claimed` lane is looser than the classifier's; the JSON is still printed |
+| other | bad arguments, a ref that isn't a commit, unknown claimed lane, or the trusted classifier failed. Callers treat it as refused |
+
+The LLM reviewer never runs here.
+
+## Known gaps
 
 - The LLM path is unit-tested with a fake client but **not yet run against the live API** or measured on the eval set.
 - Labels lean strict (about half are `ai_assisted`), so over-classification matters as much as under.
 - The flow object falls back to the flow name (`Opportunity_*`) when no `<object>` is in the changed lines.
-- `is_test` relies on `@isTest` in the changed lines or a name ending in `Test`.
+- `is_test` needs `@isTest` on the class declaration in the added lines. A name ending in `Test` or `@isTest` in a comment can only make a change stricter.
+- A trigger's object comes from its `trigger X on Object` line, found in the changed lines, the context lines or the hunk header. When the diff shows none of them, the trigger takes the strictest lane (`trigger_object_unknown`).
+- Paths: the parser reads git's default, mnemonic (`i/` `w/` `c/` `o/`), `--no-index` and `--no-prefix` forms, and merge `diff --cc` sections. Any other prefix, or a header that doesn't match its `---`/`+++` lines, makes that file `unparsed` (strictest lane). A `git diff --relative` path such as `lanes.yaml` can't be told apart from a repo-root file, so pipe a full-repo diff.
 - Apex is matched by regex on changed lines, so a call into a helper that writes Quotes is invisible.

@@ -40,8 +40,19 @@ def apex_writes(source, sobjects=STANDARD_SOBJECTS):
     return writes
 
 
+# A test class is one whose declaration carries @isTest (same rule as the classifier's sfdx.py).
+# A comment or string that mentions @isTest does not make production code a test.
+_TEST_CLASS_DECL = re.compile(
+    r"@isTest\b(\s*\([^)]*\))?\s+((public|private|global|virtual|abstract|with|without|inherited|sharing)\s+)*class\s+\w+",
+    re.IGNORECASE)
+
+
+_COMMENT_OR_STRING = re.compile(r"//[^\n]*|/\*.*?\*/|'(?:[^'\\\n]|\\.)*'", re.DOTALL)
+
+
 def is_test(source):
-    return "@istest" in source.lower()
+    code = _COMMENT_OR_STRING.sub(" ", source)  # one pass, so a quote inside a comment is harmless
+    return bool(_TEST_CLASS_DECL.search(code))
 
 
 def source_writes(paths, sobjects=None):

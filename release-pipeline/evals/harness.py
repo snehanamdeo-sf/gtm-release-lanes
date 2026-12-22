@@ -151,6 +151,8 @@ class Report:
                 r.case.id for r in self.visible(self.rows)
                 if r.result.escalated_by_llm and self.outcome(r) > 0 and self._cmp(r.result.rules_lane, r.case) <= 0
             ]
+            # a count, not ids, so holdout cases stay hidden
+            out["llm_failed"] = sum(1 for r in self.rows if r.result.llm_failed)
         return out
 
     def markdown(self) -> str:
@@ -173,6 +175,8 @@ class Report:
         if self.llm:
             lines.append(f"| Rules misses the LLM caught | {len(s['llm_fixed_under'])} |")
             lines.append(f"| Over-classifications the LLM added | {len(s['llm_added_over'])} |")
+            failed = f"**{s['llm_failed']} (rules-only for these)**" if s["llm_failed"] else "0"
+            lines.append(f"| LLM reviews that failed (error, refusal, bad answer) | {failed} |")
 
         hidden = "" if self.show_holdout else " (dev cases only; holdout is shown as a rate)"
         lines += ["", f"Confusion (rows = expected, cols = predicted){hidden}:", "",

@@ -6,6 +6,9 @@ on:
   push:
     branches: [main]
     paths: ["release-pipeline/apps/salesforce-org/**"]
+# Read-only token: no job here writes to the repo, PRs or packages.
+permissions:
+  contents: read
 jobs:
   convert:
     # No org here: this checks the source format converts to a deployable package.
@@ -14,8 +17,9 @@ jobs:
     defaults: {run: {working-directory: release-pipeline/apps/salesforce-org}}
     env: {SF_DISABLE_TELEMETRY: "true", SF_AUTOUPDATE_DISABLE: "true"}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
         with: {node-version: "22"}
       - run: npm install -g @salesforce/cli
       - run: sf project convert source --source-dir force-app --output-dir /tmp/mdapi
