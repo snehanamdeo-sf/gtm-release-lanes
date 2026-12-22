@@ -64,6 +64,7 @@ gtm-release-lanes/
 ├── README.md            you are here
 ├── AGENTS.md            rules for coding agents (CLAUDE.md points to it)
 ├── .github/workflows/   CI: classifier+evals, ledger, force-app, pages
+├── docs/design/         decision records (proposed, open and accepted designs)
 └── release-pipeline/    one folder per unit, each with README.md, AGENTS.md and tests
     ├── policy/              lane rules as YAML
     ├── classifier/          diff → lane
@@ -258,6 +259,9 @@ Vercel is an optional second host for preview URLs.
 Nothing secret goes in the repo. Deals, quotes and people in the data are invented.
 
 ## Roadmap (not built)
+
+Decision records for these and other ideas (review case log, ledger storage, running the lanes on
+this repository, lane taxonomy) are in [docs/design/](docs/design/README.md).
 
 ### Lane enforcement
 
