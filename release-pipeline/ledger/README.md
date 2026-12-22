@@ -1,5 +1,7 @@
 # Release ledger
 
+← [Project README](../../README.md) · Related: [deploy.sh](../apps/salesforce-org/README.md#interface-reference) records releases here · [demo](../demos/bad-release/README.md) runs the whole loop · Coding agents: [AGENTS.md](AGENTS.md)
+
 **The question it answers:** which records did release 418 change, and what were they before?
 
 Salesforce logs who changed configuration. It does not tie a release to the records that release changed. New logic only runs the next time a record is edited, so a bad release keeps changing data for days or weeks. Redeploying old code doesn't undo any of it.
@@ -82,6 +84,34 @@ Lane ids match `release-pipeline/policy/lanes.yaml`: `agentic`, `human_in_the_lo
 
 The whole loop, offline and live: [`demos/bad-release/`](../demos/bad-release/).
 `pip install -e '.[live]'` adds gRPC and Avro; nothing else needs them.
+
+## Interface reference
+
+`python -m release_ledger [--data DIR] <command> [release_id]` (default `--data` is `mock_data/`)
+
+| Command | Prints |
+|---|---|
+| `releases` | every deploy: id, time, lane, summary |
+| `what-changed ID` | each record field the release changed: before, after, who triggered it |
+| `fix-plan ID` | per record field: `revert` (with the value to restore) or `conflict` (changed again since) |
+| `silent` | values that moved with no change event (formula fields), with candidate releases |
+| `fingerprint ID` | business totals before and after the deploy |
+| `report ID` | all of the above for one release |
+
+`python -m release_ledger.record_deploy --data DIR --release ID --sha SHA --lane LANE [--summary TEXT] [--source force-app] [--deployed-at ISO]`
+appends one release to `DIR/deploys.json`, with `writes` parsed from the Apex under `--source`. `--lane` must be a lane id.
+
+Tables built in memory by `store.load()` (schema in `store.py`):
+
+| Table | Columns |
+|---|---|
+| `deploys` | `release_id` (key), `sha`, `deployed_at`, `lane`, `summary` |
+| `deploy_components` | `release_id`, `path` |
+| `deploy_writes` | `release_id`, `object`, `field` |
+| `record_changes` | `event_id` (key), `object`, `record_id`, `field`, `new_value`, `changed_at`, `origin` (`user`/`automation`/`integration`), `changed_by` |
+| `snapshots` | `taken_at`, `object`, `record_id`, `field`, `value` |
+
+The files are the source of truth; the database lasts one command. A repeated `event_id` with identical content is skipped; with different content it fails.
 
 ## Next
 

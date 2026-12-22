@@ -3,7 +3,7 @@
 #
 # Before the first run:
 #   apps/salesforce-org/scripts/org-login.sh           log in once (browser)
-#   apps/salesforce-org/scripts/deploy.sh 500 human_in_the_loop "Quote-to-cash demo app"
+#   apps/salesforce-org/scripts/deploy.sh 500 ai_assisted "Quote-to-cash demo app"
 #   pip install -e 'ledger[live]'                      gRPC + Avro for change events
 #
 # What it does:
@@ -59,7 +59,9 @@ for q in Q1 Q3 Q4 Q2; do
 done
 
 step "Release $FIX: the fix (good policy back)"
-scripts/deploy.sh "$FIX" human_in_the_loop "Restore discount policy"
+# No lane given: deploy.sh takes the classifier's. A revert of a financial class is ai_assisted today;
+# the classifier does not yet recognise "back to a released state" as a faster lane.
+scripts/deploy.sh "$FIX" "" "Restore discount policy"
 
 step "A rep puts Q2 back to 18% by hand"
 sf data update record --sobject Quote --where "Name='Q2'" --values "Discount__c=18" --target-org "$ORG" >/dev/null

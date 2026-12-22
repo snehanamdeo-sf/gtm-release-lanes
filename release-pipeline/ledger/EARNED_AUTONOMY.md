@@ -2,7 +2,7 @@
 
 Part of [GTM Release Lanes](../../README.md) · unit: [ledger](README.md)
 
-Status: **proposed, not built.** Depends on lane enforcement (backlog batch B). Decision owner: Sneha.
+Status: **proposed, not built.** Depends on lane enforcement (batch B, merged in PR 15; its CI check does not run yet, see [Dependency on lane enforcement](#dependency-on-lane-enforcement)). Decision owner: Sneha. Related records: [0001 review case log](../../docs/design/0001-review-case-log.md), [0002 ledger storage](../../docs/design/0002-ledger-storage.md).
 
 **In one sentence:** a change class keeps the `agentic` lane only while its recent releases are clean; one bad release sends it back to human review, and it earns the lane back after a run of clean ones.
 
@@ -75,10 +75,10 @@ Only classes whose catalog lane is `agentic` are tracked. Today that is six: `fi
 
 **Recommendation (judgment):** change-type id. Revisit when a class sees more than about 20 releases a month.
 
-**A release is a deploy, not a PR.** Verdicts are about what reached the org. Today `deploy.sh` deploys all of `force-app/` at HEAD, allows a dirty tree (it records `+dirty`), and `record_deploy.py` derives components from file hashes changed since the last recorded deploy. So one deploy can carry several PRs. For autonomy to mean anything, the deploy path has to:
+**A release is a deploy, not a PR.** Verdicts are about what reached the org. Today `deploy.sh` deploys the whole `force-app/` working tree, allows tracked uncommitted edits (it records `+dirty`), and `record_deploy.py` derives components from file hashes changed since the last recorded deploy. So one deploy can carry several PRs. For autonomy to mean anything, the deploy path has to:
 
 1. classify the **deployed** diff (last recorded sha to the deployed tree), not only each PR;
-2. treat a deploy with uncommitted changes as neutral, since it can't be tied to one PR (batch B classifies such a tree strictly rather than refusing it, which is fine for lanes but gives autonomy nothing to credit);
+2. treat a deploy with uncommitted changes as neutral, since it can't be tied to one PR (`deploy.sh` refuses untracked files in `force-app/` but classifies tracked edits strictly rather than refusing them, which is fine for lanes but gives autonomy nothing to credit);
 3. allow an `agentic` deploy only when it carries exactly one PR of exactly one class.
 
 **Only single-class releases count.** A release counts for a class only when **every** file in the deployed diff carries that same class. It then credits or demotes that class. A mixed release, including a human-led one that happens to carry a help-text file next to Apex, is **neutral**: it neither credits nor demotes any class. A reviewer looking at the Apex was not vouching for the help text, and a defect in the Apex says nothing about the help text. Manual `bad` labels on a mixed release can name the class at fault explicitly.
@@ -212,7 +212,7 @@ Durable storage holds only an **append-only event log**: deploys, `fix_applied`,
 | `pause` | anyone in the class's owner team, or the verdict job | authenticated person |
 | `unpause`, `clean` on a suspect, `retract`, revert reason `business_change` | a named approver role per class | authenticated person, and never the PR author |
 | `bad` (manual) | anyone in the owner team | authenticated person |
-| `review_case` | the scheduled review-case job ([review case log design](../../docs/design/0001-review-case-log.md), draft PR 18) | its own identity; it may append only this type |
+| `review_case` | the scheduled review-case job ([review case log, record 0001](../../docs/design/0001-review-case-log.md)) | its own identity; it may append only this type |
 | `grant`, `revoke` | a post-merge CI job on the base branch, when an edit to `grants` in `policy/autonomy.yaml` merges | its own identity; never the deploy identity. Removing a grant from the YAML appends `revoke`, which returns the class to its computed state without the grant |
 
 The store rejects any event type that a writer is not listed for above.
@@ -228,7 +228,7 @@ Today the ledger reads JSON, JSONL and CSV from a folder into in-memory SQLite (
 | New infrastructure | None | A database, secrets, a driver outside the stdlib | None, but API limits apply |
 | Sales/ops can see it | Via a rendered report | Via a dashboard | Natively, in reports |
 
-**Recommendation (judgment):** the file store for mock data and CI, then **Postgres behind `EventStore`** for the first live use. An earlier draft recommended append-only git first; per-event-type writers changed that, because git can only say "this bot may push" and the deploy bot is the identity that must not write verdicts. Salesforce gets a read-only mirror for sales and ops visibility, never the source of truth.
+**Recommendation (judgment):** the file store for mock data and CI, then **Postgres behind `EventStore`** for the first live use. [Record 0002](../../docs/design/0002-ledger-storage.md) weighs the same options for the whole ledger and leans the same way. An earlier draft recommended append-only git first; per-event-type writers changed that, because git can only say "this bot may push" and the deploy bot is the identity that must not write verdicts. Salesforce gets a read-only mirror for sales and ops visibility, never the source of truth.
 
 Strongest case against: Postgres is new infrastructure and a secret for a portfolio demo with a handful of releases, and it breaks "no service needed to try it". It fails as a choice if nobody runs it. Mitigation: phases 1 to 3 run entirely on the file store; Postgres arrives only with the live scheduled job in phase 4.
 
@@ -254,16 +254,18 @@ Two known traps with the Actions schedule:
 
 ## Dependency on lane enforcement
 
-Without batch B, the effective lane is advisory, as every lane is on `main` today: `deploy.sh` takes the lane as an argument and nothing checks it. Batch B is draft PR 15. Its status against what earned autonomy needs, as of 2026-12-17:
+Batch B merged in PR 15. Since then `deploy.sh` refuses a lane looser than the classifier's, but by its own header that guards against mistakes, not against whoever runs it. The PR-time check does not run at all yet: every run of `release-lane.yml` ends in `startup_failure`, because GitHub blocks `pull_request_target` in public repositories by default since 2026-12-02 ([GitHub changelog](https://blog.github.com/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/)). How to fix that is undecided. Allowing `pull_request_target` for this one workflow through an Actions event policy keeps the design as is. Redesigning the check (for example, `pull_request` to collect the diff and a separate trusted job to classify and post) works too, as long as the trusted job still runs the **base branch's** classifier and policy, which item 1 below depends on.
 
-| Need | Batch B (PR 15) |
+Status against what earned autonomy needs, as of 2026-12-22:
+
+| Need | `main` after PR 15 |
 |---|---|
-| Base-branch classifier in the PR check | Done: `release-lane.yml` on `pull_request_target`, classifier and policy from `git archive` of the base sha. Reports, doesn't block yet (its backlog item B1) |
+| Base-branch classifier in the PR check | Built, **never run**: `release-lane.yml` on `pull_request_target`, classifier and policy from `git archive` of the base sha. GitHub's default blocks the trigger (above). Once it runs, it reports and doesn't block (backlog B1) |
 | A place for the floor | Not built. Shared entry point `classifier/lane-at-ref.sh` is called by both CI and `deploy.sh`; the floor can go there or in `lanecheck/` |
 | Deploys only from CI | Not built. `deploy.sh` and the apps README state that it guards against mistakes, not against whoever runs it |
 | Deployed-diff classification | Done in `deploy.sh` (working tree vs last ledger sha; unknown or `+dirty` base → empty tree, stricter) |
 | `classes`, `prs`, `actor_role`, `used_lane`, deploy id in the ledger record | Not built; the record holds the lane only |
-| `ledger/` in `CONTROL_PREFIXES` | Not built; out of PR 15's scope |
+| `ledger/` in `CONTROL_PREFIXES` | Not built; PR 15 and the classifier fixes in PR 17 left it out |
 
 In detail, earned autonomy needs:
 
@@ -275,7 +277,7 @@ In detail, earned autonomy needs:
 4. The one-PR, one-class rule for `agentic` deploys.
 5. `release-pipeline/lanecheck/` and `release-pipeline/ledger/` (at least `autonomy.py`, `verdicts.py` and the store) added to `CONTROL_PREFIXES` in `classifier/sfdx.py`. `policy/` is already there; neither of these is.
 
-Built before batch B, earned autonomy would compute a floor nobody reads.
+Built before the PR check runs and blocks, earned autonomy would compute a floor nobody reads.
 
 ## Case against, and failure modes
 
@@ -307,7 +309,7 @@ A per-class manual kill switch would give most of today's safety for a fraction 
 | **Burst while granted** | Many releases ship before the first verdict | Open-window cap (rule 8) | Up to `max_open_windows` bad releases per class |
 | **Class redefined** | A widened `match` keeps an old record | History keyed on match hash | A semantic change without a match change (e.g. an object moved between tiers) isn't caught |
 | **Stale state** | Scheduler disabled, log unreadable | Subscriber position older than 6 h → paused | A long outage pauses all agentic work (safe, slow) |
-| **Self-modification** | An agent PR edits `autonomy.yaml` or the evaluator | Base-branch classifier; `policy/` and ledger code in the strictest lane | Depends on batch B |
+| **Self-modification** | An agent PR edits `autonomy.yaml` or the evaluator | Base-branch classifier; `policy/` and ledger code in the strictest lane | Depends on the PR check running (not yet) |
 
 **Assumptions**
 
@@ -317,7 +319,7 @@ A per-class manual kill switch would give most of today's safety for a fraction 
 | Someone will label releases and approve unpauses | **Untested.** Nothing works without it |
 | CDC three-day retention covers scheduler gaps | Established (Salesforce docs, linked above) |
 | Agentic release volume is high enough for any class to earn | **Untested.** No real volume data; the demo org has a handful of releases |
-| Batch B can run the base branch's classifier in a PR job | Built in draft PR 15, not merged yet |
+| A PR job can run the base branch's classifier | Built in PR 15, **unverified in CI**: the check has never started because of GitHub's `pull_request_target` default |
 | Hash-based revert detection catches real reverts | Likely for whole-file reverts; partial reverts are missed |
 
 ## Build plan
@@ -327,7 +329,7 @@ Each phase ends with something that runs and is tested.
 | Phase | Delivers | Precondition | Size (estimate) |
 |---|---|---|---|
 | 0 | This document | — | — |
-| 1 | Manual pause per class: file `EventStore`, `pause`/`unpause` events, floor read in the lane check | batch B | ~120 lines + tests |
+| 1 | Manual pause per class: file `EventStore`, `pause`/`unpause` events, floor read in the lane check | the PR check runs in CI | ~120 lines + tests |
 | 2 | `autonomy.py` state function, `policy/autonomy.yaml`, mock events that tell a story (a class earns, fails, re-earns), `release_ledger autonomy` command | phase 1; owner decides to widen the catalog | ~200 lines + tests |
 | 3 | `verdicts.py`: hash-based reverts, `fix_applied`, fingerprint suspects, windows gated on subscriber position, `verdict` CLI | phase 2; Flow writesets in the ledger | ~200 lines + tests |
 | 4 | Scheduled job, Postgres `EventStore` with per-type writers | phase 3; a live org | ~150 lines + workflow |
@@ -335,5 +337,5 @@ Each phase ends with something that runs and is tested.
 ## Open questions
 
 1. Should the six existing agentic classes start at `earning` (rule 1) or be granted on day one? Starting at `earning` pauses all agentic merges until each class has five clean releases.
-2. Does a reviewer's requested change on an `earning` release count against it? Red Hat suggests checking what reviewers corrected. Proposed (from the review case log design, PR 18): a release earns a clean credit only if every PR in it has a counted GitHub approval (a User account that is neither the author nor an agent) and nothing changed after that approval, compared with `git patch-id --verbatim`. Anything else withholds the credit but never cancels or softens a bad verdict, so a push after approval can't turn a bad release neutral. Two consequences: auto-merged `agentic` releases in a `granted` class earn no credits (they have no approval by design; demotion still works), and PRs 8 to 14 have no GitHub reviews, so no class earns anything until approvals happen in GitHub.
+2. Does a reviewer's requested change on an `earning` release count against it? Red Hat suggests checking what reviewers corrected. Proposed (from [record 0001](../../docs/design/0001-review-case-log.md)): a release earns a clean credit only if every PR in it has a counted GitHub approval (a User account that is neither the author nor an agent) and nothing changed after that approval, compared with `git patch-id --verbatim`. Anything else withholds the credit but never cancels or softens a bad verdict, so a push after approval can't turn a bad release neutral. Two consequences: auto-merged `agentic` releases in a `granted` class earn no credits (they have no approval by design; demotion still works), and PRs 8 to 18 have no GitHub reviews (checked 2026-12-22), so no class earns anything until approvals happen in GitHub.
 3. Who is the approver role per class for unpause and retraction? Proposed: one named person per owner team, never the PR author.

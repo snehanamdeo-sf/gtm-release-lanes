@@ -57,3 +57,16 @@ def test_holdout_misses_are_hidden_unless_asked(tmp_path):
 
     shown = run(cases, show_holdout=True)
     assert hold[0] in shown.markdown()
+
+
+def test_failed_llm_reviews_are_counted(tmp_path):
+    from classifier.llm import Opinion
+
+    class Failing:
+        def review(self, files, rules, policy, context=None):
+            return Opinion(None, ["llm error: TimeoutError"], status="error")
+
+    (tmp_path / "cases.yaml").write_text(json.dumps([_miss_case("F-1"), _miss_case("F-2")]))
+    rep = run(load_cases(tmp_path), reviewer=Failing())
+    assert rep.summary()["llm_failed"] == 2
+    assert "| LLM reviews that failed (error, refusal, bad answer) | **2 (rules-only for these)** |" in rep.markdown()

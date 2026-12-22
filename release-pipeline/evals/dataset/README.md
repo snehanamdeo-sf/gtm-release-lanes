@@ -1,5 +1,7 @@
 # Salesforce change risk eval dataset
 
+← [Project README](../../../README.md) · Related: [evals](../README.md) runs these cases · Coding agents: [AGENTS.md](../AGENTS.md)
+
 171 labeled Salesforce changes for testing a release-lane classifier. Each case is a realistic diff in SFDX source format, the lane it should go to, and why.
 
 **Synthetic.** Every org, class, field, user id, URL and value here was written for this dataset. None of it is customer data.

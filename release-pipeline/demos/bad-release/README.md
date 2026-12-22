@@ -1,5 +1,7 @@
 # Bad-release demo
 
+← [Project README](../../../README.md) · Related: uses [apps/salesforce-org](../../apps/salesforce-org/README.md), [ledger](../../ledger/README.md), [classifier](../../classifier/README.md) · Coding agents: [AGENTS.md](AGENTS.md)
+
 **One line:** ship a trigger that quietly rewrites discounts, then ask the ledger exactly which quotes it touched and which ones are safe to put back.
 
 ```bash
@@ -64,8 +66,8 @@ The write-set comes from the Apex itself (`ledger/release_ledger/writeset.py`): 
 ```bash
 cd release-pipeline
 apps/salesforce-org/scripts/org-login.sh                 # browser login to your Developer Edition org
-apps/salesforce-org/scripts/deploy.sh 500 human_in_the_loop "Quote-to-cash demo app"   # deploy + seed Q1..Q4
-pip install -e 'ledger[live]' -e ./classifier            # gRPC/Avro, plus the classifier
+pip install -e 'ledger[live]' -e ./classifier            # gRPC/Avro, plus the classifier (deploy.sh's lane check needs it)
+apps/salesforce-org/scripts/deploy.sh 500 ai_assisted "Quote-to-cash demo app"   # deploy + seed Q1..Q4
 demos/bad-release/run_live.sh
 ```
 

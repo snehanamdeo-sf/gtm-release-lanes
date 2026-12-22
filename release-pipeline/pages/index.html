@@ -147,7 +147,7 @@ flowchart LR
     <code>python -m evals --json</code>, run by the workflow that built this page. Rules only; the LLM reviewer has not been measured yet.</p>
   <div class="tiles">
     <div class="tile"><div class="big">{{holdout_under}}</div><div class="lbl">Holdout under-classification ({{holdout_under_n}} of {{holdout_cases}}). Misses never read, so this is the honest number</div></div>
-    <div class="tile"><div class="big">{{dev_under}}</div><div class="lbl">Dev under-classification ({{dev_under_n}} of {{dev_cases}}). Rules were tuned here; CI fails above 10%</div></div>
+    <div class="tile"><div class="big">{{dev_under}}</div><div class="lbl">Dev under-classification ({{dev_under_n}} of {{dev_cases}}). Rules were tuned here; CI fails above 5%</div></div>
     <div class="tile"><div class="big">{{holdout_over}}</div><div class="lbl">Holdout over-classification. Too strict: costs reviewer time, not safety</div></div>
   </div>
   <div class="meters" role="img" aria-label="Under-classification: rules {{holdout_under}} vs naive path baseline {{holdout_naive_under}} on holdout; rules {{dev_under}} vs naive {{dev_naive_under}} on dev">

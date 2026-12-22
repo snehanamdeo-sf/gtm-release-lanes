@@ -1,5 +1,7 @@
 # Pages site
 
+← [Project README](../../README.md) · Related: reads numbers from [evals](../evals/README.md) · Coding agents: [AGENTS.md](AGENTS.md)
+
 **One line:** the public one-page site for this repo, at https://snehanamdeo-sf.github.io/gtm-release-lanes/.
 
 | | |
