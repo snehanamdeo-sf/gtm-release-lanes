@@ -1,5 +1,7 @@
 # Agent notes: pages
 
+Repo-wide rules: [root AGENTS.md](../../AGENTS.md).
+
 A static site, not a library. Read [README.md](README.md).
 
 - **Test:** `cd release-pipeline && python -m pytest -q pages/tests` (6 tests, stdlib + pytest).

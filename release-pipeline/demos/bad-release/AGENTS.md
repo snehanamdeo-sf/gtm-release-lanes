@@ -1,5 +1,7 @@
 # Agent notes: demos/bad-release
 
+Repo-wide rules: [root AGENTS.md](../../../AGENTS.md).
+
 A scripted story, not a library. Read [README.md](README.md).
 
 - **Test:** `bash run_offline.sh` (about 2 seconds, no org). Also run by `ledger/tests/test_demo.py`, which asserts the report lists exactly Q1, Q4, Q2.

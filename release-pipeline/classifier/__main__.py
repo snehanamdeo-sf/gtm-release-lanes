@@ -24,7 +24,11 @@ def main(argv: list[str] | None = None) -> int:
     reviewer = None
     if a.llm:
         from classifier.llm import ClaudeReviewer
-        reviewer = ClaudeReviewer()
+        try:
+            reviewer = ClaudeReviewer()
+        except ImportError:
+            print("error: --llm needs the anthropic package: pip install -e './classifier[llm]'", file=sys.stderr)
+            return 2
     result = classify(parse_git_diff(text), policy=load_policy(a.policy_dir), reviewer=reviewer)
 
     if a.json:
