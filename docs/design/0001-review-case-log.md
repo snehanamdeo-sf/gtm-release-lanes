@@ -4,7 +4,7 @@
 |---|---|
 | Status | **Proposed, not built** |
 | Decision owner | Sneha |
-| Depends on | The `release-lane` PR check and deploy-time lane check (built, PR 15), [earned autonomy](../../release-pipeline/ledger/EARNED_AUTONOMY.md) (draft PR 16) for outcomes |
+| Depends on | The `release-lane` PR check (built in PR 15, not yet running in CI) and deploy-time lane check (PR 15), [earned autonomy](../../release-pipeline/ledger/EARNED_AUTONOMY.md) (draft PR 16) for outcomes |
 | Feeds | Earned autonomy, its open question 2 (does a reviewer's correction affect a release's credit?) |
 | Related | [index](README.md), [0002 Ledger storage](0002-ledger-storage.md), [0003 Dogfooding](0003-dogfooding.md), [0004 Lane taxonomy](0004-lane-taxonomy-by-runtime-impact.md) |
 
@@ -257,7 +257,7 @@ below is the read-only report; everything after it waits until reviews happen in
 
 | Assumption | Status |
 |---|---|
-| `lane-at-ref.sh` can classify a closed PR's diff from the base branch | Likely; the PR check does this for open PRs, untested for closed ones |
+| `lane-at-ref.sh` can classify a closed PR's diff from the base branch | Likely; it works locally. The `release-lane` check has not run in CI yet: since 2026-12-02 GitHub blocks `pull_request_target` in public repositories unless an Actions event policy allows it ([GitHub changelog](https://blog.github.com/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/)) |
 | Deploy events will carry a `prs` list, actor role, effective and used lane | Planned in earned autonomy (PR 16), not built |
 | The agent can be given its own GitHub identity | Untested for this project |
 | Owners will approve in GitHub rather than in conversation | Untested; a change of habit |
@@ -268,7 +268,7 @@ below is the read-only report; everything after it waits until reviews happen in
 | Phase | Delivers | Precondition |
 |---|---|---|
 | 0 | This record | — |
-| 1 | Read-only summary from GitHub's API, no store: unreviewed share by rules-only lane and author kind, recomputed from each PR's `base.sha` | Owner approves where the command lives (see below); the lane check it relies on is built |
+| 1 | Read-only summary from GitHub's API, no store: unreviewed share by rules-only lane and author kind, recomputed from each PR's `base.sha` | Owner approves where the command lives (see below); the lane check it relies on is built but blocked from running (see Assumptions) |
 | 2 | `review_case` events in the file store, scheduled case job | phase 1 shows reviews happening in GitHub; earned autonomy phase 1 (`EventStore`) |
 | 3 | Verdict join; `changed_after_approval` read by the verdict job if earned autonomy adopts it | earned autonomy phase 3; `prs: []` on deploy events |
 | 4 | Suggestion PRs (rules 1 to 6) | 20 closed cases in one cell; per-lane merge gating and branch protection |
