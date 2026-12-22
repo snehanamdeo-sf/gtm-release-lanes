@@ -309,6 +309,8 @@ A change class starts with no automatic merges, earns `agentic` after a run of c
 loses it when one of its releases needs a data fix. This needs lane enforcement first, and a
 definition of a bad release that the ledger can compute.
 
+Design (proposed, not built): [`release-pipeline/ledger/EARNED_AUTONOMY.md`](release-pipeline/ledger/EARNED_AUTONOMY.md).
+
 ## Contributing
 
 1. Run the setup and checks above. All of them work offline.

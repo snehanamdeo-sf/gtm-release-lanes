@@ -16,7 +16,7 @@ Larger designs that belong to one unit live in that unit and are listed here too
 
 | Design | Unit | Status |
 |---|---|---|
-| [Earned autonomy for the agentic lane](../../release-pipeline/ledger/EARNED_AUTONOMY.md) | ledger | Proposed, not built (draft PR 16; link resolves once it merges) |
+| [Earned autonomy for the agentic lane](../../release-pipeline/ledger/EARNED_AUTONOMY.md) | ledger | Proposed, not built (PR 16) |
 
 ## Format
 

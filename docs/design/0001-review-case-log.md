@@ -4,11 +4,9 @@
 |---|---|
 | Status | **Proposed, not built** |
 | Decision owner | Sneha |
-| Depends on | The `release-lane` PR check (built in PR 15, not yet running in CI) and deploy-time lane check (PR 15), [earned autonomy](../../release-pipeline/ledger/EARNED_AUTONOMY.md) (draft PR 16) for outcomes |
+| Depends on | The `release-lane` PR check (built in PR 15, not yet running in CI) and deploy-time lane check (PR 15), [earned autonomy](../../release-pipeline/ledger/EARNED_AUTONOMY.md) (PR 16) for outcomes |
 | Feeds | Earned autonomy, its open question 2 (does a reviewer's correction affect a release's credit?) |
 | Related | [index](README.md), [0002 Ledger storage](0002-ledger-storage.md), [0003 Dogfooding](0003-dogfooding.md), [0004 Lane taxonomy](0004-lane-taxonomy-by-runtime-impact.md) |
-
-Links to `release-pipeline/ledger/EARNED_AUTONOMY.md` resolve once PR 16 merges.
 
 **In one sentence:** one machine-written record per pull request that says whether an agent or a
 person wrote it, which lane it got, and how review went, joined to how its release turned out, so lane
